@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="256 卡 HSDP 全量任务 HCCL 30 分钟建组超时的根治方案: 节点内单卡编译预热 + 其余卡复用 + 视觉塔通信域前置建组, 不调大任何超时">
+<title>256 卡 HSDP 编译倾斜与建组超时根治方案 — 单卡预热、全卡复用 (2026-12-08)</title>
+<style>
+  :root {
+    --bg:#0D1117; --surface:#161B22; --surface-2:#1C2230; --border:#30363D;
+    --text:#E6EDF3; --muted:#8B949E; --tertiary:#6B7385;
+    --accent:#A78BFA; --accent-hover:#C4B5FD;
+    --green:#3FB950; --yellow:#D29922; --red:#F85149; --info:#79C0FF;
+    --code-bg:#010409;
+    --ok-bg:rgba(63,185,80,0.12); --warn-bg:rgba(210,153,34,0.12); --bad-bg:rgba(248,81,73,0.12); --info-bg:rgba(121,192,255,0.12);
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);
+    font-family:-apple-system,'SF Pro Text','Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;
+    font-size:14px;line-height:1.7}
+  h1,h2,h3,.stat .v,.tag,.mono{
+    font-family:'SF Mono','Fira Code',Consolas,monospace}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .breadcrumb{padding:16px 48px 0;font-size:12.5px;color:var(--muted)}
+  .breadcrumb a{color:var(--muted)}
+  main{max-width:1400px;margin:0 auto;padding:24px 48px 96px}
+  h1{font-size:26px;line-height:1.4;margin:8px 0 10px}
+  .meta{color:var(--muted);font-size:13px;margin-bottom:28px}
+  h2{font-size:19px;margin:44px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+  h3{font-size:15.5px;margin:26px 0 10px;color:var(--accent-hover)}
+  p,li{color:var(--text)}
+  ul,ol{padding-left:22px}
+  li{margin:4px 0}
+  code{font-family:'SF Mono','Fira Code',Consolas,monospace;font-size:12.5px;
+    background:var(--surface);padding:1px 6px;border-radius:3px;color:var(--info)}
+  pre{background:var(--code-bg);border:1px solid var(--border);border-radius:6px;
+    padding:14px 16px;overflow-x:auto;font-size:12.3px;line-height:1.6;margin:12px 0}
+  pre code{background:none;padding:0}
+  pre .c{color:var(--tertiary)}
+  pre .k{color:var(--accent)}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13.2px}
+  th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+  th{background:var(--surface-2);color:var(--accent);text-transform:uppercase;font-size:11px;
+    letter-spacing:.06em;font-family:'SF Mono',Consolas,monospace}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  .note{border-left:3px solid var(--info);background:var(--info-bg);
+    padding:12px 18px;border-radius:0 6px 6px 0;margin:16px 0}
+  .note.ok{border-color:var(--green);background:var(--ok-bg)}
+  .note.warn{border-color:var(--yellow);background:var(--warn-bg)}
+  .note.bad{border-color:var(--red);background:var(--bad-bg)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:16px 0}
+  .stat{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:16px 18px}
+  .stat .v{font-size:22px;font-weight:600}
+  .stat .l{font-size:11px;text-transform:uppercase;color:var(--tertiary);letter-spacing:.06em;margin-top:4px}
+  .ok{color:var(--green)} .warn{color:var(--yellow)} .bad{color:var(--red)} .info{color:var(--info)}
+  .badge{display:inline-block;padding:2px 8px;border-radius:3px;font-size:12px;font-family:'SF Mono',Consolas,monospace}
+  .badge.ok{background:var(--ok-bg);color:var(--green)}
+  .badge.warn{background:var(--warn-bg);color:var(--yellow)}
+  .badge.bad{background:var(--bad-bg);color:var(--red)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:900px){.two{grid-template-columns:1fr}}
+  .toc{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:16px 20px;margin:20px 0}
+  .toc a{display:block;padding:3px 0;color:var(--text);font-size:13.5px}
+  .toc a:hover{color:var(--accent)}
+  .flow{background:var(--surface);border:1px solid var(--border);border-radius:6px;
+    padding:16px 20px;font-family:'SF Mono',Consolas,monospace;font-size:12.5px;line-height:1.9;overflow-x:auto}
+  .flow .hi{color:var(--green)}
+  .flow .dim{color:var(--tertiary)}
+  .foot{color:var(--tertiary);font-size:12px;margin-top:48px;border-top:1px solid var(--border);padding-top:16px}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+  @media print{
+    body{background:#fff;color:#111;font-size:11.5px}
+    main{max-width:none;padding:0 24px}
+    .breadcrumb{padding:8px 24px 0}
+    h2{break-after:avoid}
+    table,.stat,.note,pre,.flow{break-inside:avoid}
+    pre,th,td,.stat,.flow{border-color:#ccc}
+    .stat,th,.toc,.flow{background:#f3f4f6;color:#111}
+    .toc a{color:#111}
+    :root{--bg:#fff;--surface:#f3f4f6;--surface-2:#e9eaee;--border:#ccc;
+      --text:#111;--muted:#555;--tertiary:#777;
+      --accent:#6E56CF;--accent-hover:#4F3FBF;--green:#0f766e;--yellow:#b45309;--red:#b42318;--info:#1d4ed8;
+      --code-bg:#f6f7f9;--ok-bg:rgba(15,118,110,.08);--warn-bg:rgba(180,83,9,.08);--bad-bg:rgba(180,35,24,.08);--info-bg:rgba(29,78,216,.08)}
+    @page{size:A4 landscape;margin:12mm}
+  }
+</style>
+</head>
+
+<body>
+
+<nav class="breadcrumb">
+  <a href="../../index.html">versatile-ai</a> /
+  <a href="../index.html">AutoModelWire</a> /
+  <a href="../index.html#dsv41-28-vision-rl">DeepSeek-V4.1-Flash 视觉强化学习（28 号）</a> /
+  <span>方案设计</span>
+</nav>
+
+<main>
+<h1>256 卡 HSDP 编译倾斜与建组超时根治方案</h1>
+<p class="meta">范围: 单卡编译预热 + 全卡复用（节点内） + 视觉塔通信域前置建组 · 不调大任何超时参数 · 报告日期 2026-12-08</p>
+
+<div class="toc">
+  <a href="#s1">1. 问题回顾：30 分钟超时的完整因果链</a>
+  <a href="#s2">2. 方案总览：两条对策，零超时改动</a>
+  <a href="#s3">3. 对策一：节点内单卡编译预热，全卡复用</a>
+  <a href="#s4">4. 对策二：视觉塔通信域前置建组</a>
+  <a href="#s5">5. 实施清单与验证判据</a>
+  <a href="#s6">6. 风险与边界</a>
+</div>
+
+<div class="grid">
+  <div class="stat"><div class="v">32</div><div class="l">节点(预热并行, 节点内串行)</div></div>
+  <div class="stat"><div class="v">1</div><div class="l">每节点编译容器数(其余 7 卡复用)</div></div>
+  <div class="stat"><div class="v ok">0</div><div class="l">超时参数改动</div></div>
+  <div class="stat"><div class="v info">~10min</div><div class="l">预热墙钟(≈最慢单模块编译)</div></div>
+</div>
+
+<h2 id="s1">1. 问题回顾：30 分钟超时的完整因果链</h2>
+
+<p>256 卡 HSDP 全量任务在训练循环第一步（重算对数概率）崩溃。报错本体：</p>
+<pre>RuntimeError: [2] is setting up HCCL communicator and retrieving hcclUniqueId from [0]
+via c10d key-value store by key '0', but store->get('0') got error:
+wait timeout after <b>1800000ms</b>, keys: /default_pg/0//962//npu//0</pre>
+
+<p>白话：某 rank 要建一个 HCCL 通信域（集合通信的"通话群组"），建组前需要组长把"房间号"放进共享留言板（c10d TCPStore）。它等了 30 分钟——固定等待上限到点——组长始终没来。</p>
+
+<p>同一日志里藏着组员迟到的原因（崩溃后同一时刻抓到的现场）：</p>
+<pre><span class="c"># 少数 rank 正在现场编译 C++ 扩展:</span>
+(WorkerDict pid=5241) [1/2] c++ -MMD -MF sparse_lightning_indexer_kl_loss_grad.o.d ...
+<span class="c"># 而 68+ 个 rank 早已编完(有缓存), 直接复用:</span>
+(WorkerDict pid=5239) ninja: no work to do.   <span class="c">[repeated 68x across cluster]</span></pre>
+
+<h3>因果链</h3>
+<div class="flow">
+256 卡启动<br>
+→ 各 rank 装载模型 + <span class="hi">现场编译 C++ 扩展</span>(有缓存秒过 / 无缓存十分钟级)<br>
+→ 文本主通信域建好(装载期, 全员到齐)<br>
+→ 训练第一步 compute_log_prob<br>
+→ <span class="hi">第一个带图 batch</span> → 视觉塔前向 → FSDP 首次 unshard<br>
+→ <span class="hi">此刻才第一次建视觉塔的 HCCL 通信域</span>(懒建组)<br>
+→ 组长 rank 还被编译/装载拖在半路<br>
+→ rank [2] 等满 1800 秒 → 超时 → 全组崩
+</div>
+
+<div class="note warn">
+<p><b>两个独立因子，任一存在都可能触发：</b>① 编译倾斜把 256 个 rank 拉开十分钟级的进度差；② 视觉塔的通信域<b>懒建组</b>——不在启动期建，而是拖到第一个带图 batch 才建。30 分钟只是等待上限，不是网络慢。</p>
+</div>
+
+<h2 id="s2">2. 方案总览：两条对策，零超时改动</h2>
+
+<table>
+<thead><tr><th style="width:14%">对策</th><th style="width:34%">消除的因子</th><th>一句话</th></tr></thead>
+<tbody>
+<tr><td><b>① 节点内单卡编译预热</b></td><td>编译倾斜</td><td>每节点起 1 个单容器预热进程把全部 C++ 扩展编完落本地盘，其余 7 卡与后续 rank 全部只读缓存——256 个并发编译收敛为 32 个节点级串行编译，节点间并行</td></tr>
+<tr><td><b>② 通信域前置建组</b></td><td>懒建组时序</td><td>训练启动后、第一个 batch 前，显式对视觉塔参数组做一次 dummy all-gather，把"第一个带图 batch 才建组"变成"装载期建组"</td></tr>
+</tbody>
+</table>
+<p>两条对策<b>都不触碰任何超时参数</b>。倾斜消除 + 建组前置后，全员在装载期同步到集合点，默认 1800 秒绰绰有余。</p>
+
+<h2 id="s3">3. 对策一：节点内单卡编译预热，全卡复用</h2>
+
+<h3>3.1 编译产物的复用粒度（先讲清楚"谁编译、谁复用"）</h3>
+<table>
+<thead><tr><th style="width:26%">产物</th><th style="width:26%">存放位置</th><th>复用范围</th></tr></thead>
+<tbody>
+<tr><td>C++ 扩展 JIT 产物（<code>sparse_lightning_indexer</code>、<code>sparse_flash_mla</code> 等 <code>.so</code>）</td><td><code>TORCH_EXTENSIONS_DIR</code>（节点本地盘）</td><td><b>同节点 8 卡全部共享</b>。单卡编一次，8 卡秒级复用；该节点后续任务同样直接命中</td></tr>
+<tr><td>torch.compile / inductor 图缓存</td><td><code>TORCHINDUCTOR_CACHE_DIR</code></td><td>同节点同形状复用（本方案不跨节点共享）</td></tr>
+</tbody>
+</table>
+
+<div class="note">
+<p><b>核心设计：一卡编译、全卡复用。</b>8 张卡不需要各自编译——torch 扩展的编译产物是<b>文件</b>（<code>.so</code> + 依赖描述），落在进程共享的文件系统目录里，同节点的其余 7 个进程启动时检测到产物已存在，直接 <code>load()</code> 加载，跳过编译。判断依据是产物文件的存在性与哈希，与"哪张卡编的"无关——<b>NPU 卡不是编译的主体</b>，编译发生在 CPU 侧的 ninja/c++ 工具链，产物也落在 CPU 侧文件系统。所以"每节点 1 个预热容器"在机制上等价于"整节点预热"。</p>
+</div>
+
+<h3>3.2 为什么缓存必须放节点本地盘、为什么节点内必须串行</h3>
+<p>两条纪律都有事故背书，不是偏好：</p>
+<table>
+<thead><tr><th style="width:30%">纪律</th><th>违反后果（实测）</th></tr></thead>
+<tbody>
+<tr><td>缓存放<b>节点本地盘</b>（不放共享盘）</td><td>共享盘上多进程并发编译会撞 NFS 文件句柄失效：<code>Stale file handle</code>（2026-10-30 两轮实测，128 rank 全灭）</td></tr>
+<tr><td>节点内<b>串行</b>预热（8 卡不并发编）</td><td>ninja 并发写同一构建目录会互相替换中间产物，产生半成品 <code>.so</code> 与哈希竞争</td></tr>
+</tbody>
+</table>
+
+<h3>3.3 预热的完整流程（伪代码 + 时序）</h3>
+<div class="two">
+<div>
+<p><b>发射器侧（每节点并行执行）：</b></p>
+<pre><span class="c"># 伪代码; 32 节点 fanout 并行</span>
+<span class="k">for</span> node <span class="k">in</span> ALL_NODES:            <span class="c"># 节点间并行</span>
+    mkdir -p /tmp/torch_ext        <span class="c"># 节点本地盘</span>
+    docker run <b>--rm 单容器</b> \      <span class="c"># 节点内串行的主体</span>
+      -e TORCH_EXTENSIONS_DIR=/tmp/torch_ext \
+      训练镜像 prewarm.py
+    <span class="k">assert</span> 退出码 == 0             <span class="c"># 门: 全部模块就绪</span>
+<span class="c"># 全部节点预热完成 → 才发射 256 rank 训练</span>
+<span class="c"># 训练容器注入同一 TORCH_EXTENSIONS_DIR</span>
+<span class="c"># → 256 rank 启动即全命中缓存</span></pre>
+</div>
+<div>
+<p><b>预热进程侧（单容器内串行）：</b></p>
+<pre><span class="c"># prewarm.py 核心三步</span>
+<span class="k">import</span> torch_npu; set_device(0)   <span class="c"># 只用 1 张卡(甚至可不用卡)</span>
+<span class="k">import</span> cann_ops_transformer       <span class="c"># import 触发一部分编译</span>
+<span class="c"># 注册面门禁: 逐算子断言</span>
+missing = [op <span class="k">for</span> op <span class="k">in</span> OPS
+           <span class="k">if</span> <span class="k">not</span> hasattr(torch.ops, op)]
+<span class="k">assert not</span> missing
+<span class="c"># 逐模块 load() 编译(不执行算子)</span>
+<span class="k">for</span> mod <span class="k">in</span> MODULES:
+    mod.op_builder().load()       <span class="c"># ninja + c++</span></pre>
+</div>
+</div>
+
+<div class="note warn">
+<p><b>预热的两面性（缺一不可）：</b>① <b>编译缓存</b>——<code>.so</code> 落盘，训练 rank 只读；② <b>算子注册</b>——注册是进程级 import 的副作用，<b>不会</b>随缓存传递，真实训练进程仍须自己 import 注册链。只预热缓存不查注册面 = 训练期 <code>AttributeError</code>（崩溃换个样子，超时变缺算子）；只查注册不预热 = 编译倾斜依旧。预热脚本必须同时断言两面（参照 28 号 <code>warm_ops930_jit.py</code> 的实现：<code>REGISTERED_OPS</code> 逐算子 <code>hasattr</code> 门 + 逐模块 <code>load()</code>）。</p>
+</div>
+
+<h3>3.4 编译清单怎么确定（覆盖"全部会用到的模块"）</h3>
+<p>预热清单必须与训练真正触发的模块一致，否则预热白做。三个来源合并：</p>
+<ol>
+<li><b>静态面</b>：CP>1 链路触发的扩展模块清单（28 号现成清单：<code>sparse_flash_mla / sparse_flash_mla_grad / lightning_indexer</code> 及 <code>lightning_indexer_kl_loss</code> 系列——后者正是本次 256 卡日志里现编的那个）；</li>
+<li><b>日志面</b>：故障日志里出现的 <code>ninja</code> 编译命令行（<code>-DTORCH_EXTENSION_NAME=…</code>）逐个提取模块名——这是"当时到底在编什么"的直接证据；</li>
+<li><b>兜底面</b>：预热后用小批量试跑一步，确认训练期不再出现任何 <code>ninja</code> 编译行（作为验收判据，见 §5）。</li>
+</ol>
+
+<h3>3.5 墙钟账</h3>
+<table>
+<thead><tr><th style="width:40%">阶段</th><th>耗时</th></tr></thead>
+<tbody>
+<tr><td>预热（32 节点并行，每节点单容器串行编 N 个模块）</td><td>≈ max(单模块编译) × N ÷ 机器核数 ≈ <b>5–10 分钟</b></td></tr>
+<tr><td>256 rank 启动（全员缓存命中，零编译）</td><td>秒级</td></tr>
+<tr><td>第二次起任务（节点 /tmp 未清）</td><td>预热步秒级通过（哈希一致直接跳过）</td></tr>
+<tr><td><b>对比：现状（256 rank 并发首编）</b></td><td>倾斜十分钟级 → <b>30 分钟超时崩溃</b></td></tr>
+</tbody>
+</table>
+
+<h2 id="s4">4. 对策二：视觉塔通信域前置建组</h2>
+
+<h3>4.1 懒建组的问题</h3>
+<p>视觉塔被 FSDP 包装后，其参数 all-gather 所用的 HCCL 通信域是<b>第一次真正用到时</b>才建的（懒建组）。这个"第一次"出现在训练循环的第一个带图 batch——离启动已隔了模型装载、数据准备、（若无对策一）现场编译等全部时间。建组需要组长放房间号、全员到场，<b>任何组员迟到都直接换算成等待时间</b>。</p>
+
+<h3>4.2 前置建组：装载期把通信域建好</h3>
+<p>训练启动后、第一个 batch 前，显式对所有 FSDP 参数组做一次 dummy 前向（或直接对参数组调 unshard），触发全部 all-gather——此时全员都在装载期的同一集合点附近，通信域秒级建好。此后第一个带图 batch 到来时，通信域已存在，不再有建组等待。</p>
+
+<pre><span class="c"># 伪代码: 并行化完成后、训练循环开始前(每 rank 执行)</span>
+<span class="k">for</span> name, module <span class="k">in</span> model.named_modules():
+    <span class="k">if</span> is_fsdp_wrapped(module):        <span class="c"># 视觉塔 + 解码器全部覆盖</span>
+        state = fully_shard.state(module)
+        <span class="k">for</span> group <span class="k">in</span> state.param_groups:
+            <span class="k">if not</span> group.all_gather_result_ready:
+                group.unshard()        <span class="c"># 触发 all-gather → 懒建组提前发生</span>
+<span class="c"># dummy all-gather 只拉参数, 不跑算子; 代价 = 装载末尾一次全量 unshard(本来就要发生)</span></pre>
+
+<div class="note ok">
+<p><b>成本核算。</b>FSDP 的 unshard 在训练第一步本来就要发生，前置只是把它从"第一个 batch 时"挪到"装载期"——总通信量不变，唯一变化是<b>发生时刻全员对齐</b>。256 rank 下这次前置 all-gather 本身 ≈ 数十秒（视觉塔参数仅 0.77 GiB，解码器参数本来也要 gather），换来的是建组不再受编译/装载倾斜的制约。</p>
+</div>
+
+<h3>4.3 与对策一的配合关系</h3>
+<table>
+<thead><tr><th style="width:22%">场景</th><th>对策一(预热)</th><th>对策二(前置建组)</th></tr></thead>
+<tbody>
+<tr><td>编译倾斜 → 组员迟到</td><td><b>根治</b>(全员零编译)</td><td>兜底(建组提前到倾斜发生之前)</td></tr>
+<tr><td>其它装载倾斜(engram 表 NFS 竞争等)</td><td>不覆盖</td><td><b>兜底</b>(建组发生在装载早期)</td></tr>
+<tr><td>未来新增模块的未知编译</td><td>覆盖(清单兜底面会暴露)</td><td>兜底</td></tr>
+</tbody>
+</table>
+<p>两条对策是<b>纵深防御</b>：对策一消除已知的最大倾斜源，对策二把建组时序与一切倾斜解耦。同时实施后，单一因子再失控也不会重现"30 分钟等待"——因为建组早已完成，等待根本不会发生。</p>
+
+<h2 id="s5">5. 实施清单与验证判据</h2>
+
+<table>
+<thead><tr><th style="width:8%">#</th><th style="width:30%">事项</th><th style="width:14%">落点</th><th>验收判据</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>预热脚本（从 28 号 <code>warm_ops930_jit.py</code> 移植 + 按 §3.4 三来源补全模块清单，含 <code>lightning_indexer_kl_loss_grad</code>——本次日志现场编译的那个）</td><td>训练仓 tools/</td><td>退出码 0 + 注册面断言全过 + 产物文件在本地盘</td></tr>
+<tr><td>2</td><td>发射器加预热段（每节点单容器串行，节点间 fanout 并行；容器注入 <code>TORCH_EXTENSIONS_DIR=节点本地路径</code>）</td><td>部署引擎</td><td>预热 PASS(全部节点) 后才放行训练发射</td></tr>
+<tr><td>3</td><td>训练容器注入同一 <code>TORCH_EXTENSIONS_DIR</code></td><td>部署引擎</td><td>训练期日志零 <code>ninja</code> 编译行（验收硬判据）</td></tr>
+<tr><td>4</td><td>前置建组：并行化完成后对全部 FSDP 参数组 dummy unshard</td><td>训练代码（P1-c 补丁 + 单测）</td><td>装载期日志出现视觉塔通信域建组记录；第一个带图 batch 的 all-gather 不再触发 <code>createHCCLComm</code></td></tr>
+<tr><td>5</td><td>回归：G1 探针 + G2/G3 单步两臂照常通过</td><td>28 号门禁</td><td>pearson 0.995 门不降标；预热步纳入四门</td></tr>
+</tbody>
+</table>
+
+<div class="note bad">
+<p><b>明确不做的事：</b>调大 <code>HCCL_EXEC_TIMEOUT</code> / 任何等待参数。超时只是延迟必然到来的失败，且按本轮结论会显著拉长任务墙钟。倾斜与建组时序消除后，默认 1800 秒的等待上限用不到一半。</p>
+</div>
+
+<h2 id="s6">6. 风险与边界</h2>
+<ul>
+<li><b>预热容器不需要 NPU 算力</b>（<code>load()</code> 只编译不执行算子），可与其它任务共享节点时段；若镜像要求设备可见，占 1 张卡数分钟即可，不与训练发射窗口冲突。</li>
+<li><b>节点 /tmp 清理</b>：缓存目录随节点重启丢失，属预期行为（预热步自动重建）；不要把缓存放共享盘（NFS 句柄失效事故见 §3.2）。</li>
+<li><b>模块清单漂移</b>：训练代码新增 C++ 扩展时必须同步预热清单——验收判据 #3（训练期零 ninja 行）会在漂移时立即暴露，形成闭环。</li>
+<li><b>前置建组的正确性</b>：dummy unshard 只做参数 all-gather，不改变参数值、不进入 autograd 图；28 号本周四门实跑（JIT 预热 PASS × 4）已验证预热机制本身，前置建组建议先在 4 节点 32 rank 上按 §5 #4–#5 验证后推广到 256 卡。</li>
+</ul>
+
+<p class="foot">依据：256 卡任务故障日志（TCPStore wait timeout 1800000ms @ /default_pg/0//962//npu//0；同刻 ninja 现场编译与 68x 缓存命中共存）· 28 号变体实跑机制（warm_ops930_jit.py + 发射器预热段 + 节点本地盘纪律，2026-10-30 NFS Stale file handle 事故记录）· FSDP2 源码（_fsdp_param_group.py:562 pre_forward/unshard 懒建组路径）· 本仓库分支 feature/deepseek-v41-flash-with-torchtitan（efdd29f3）</p>
+</main>
+</body>
+</html>
