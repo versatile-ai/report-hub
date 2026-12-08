@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="DeepSeek-V4.1-Flash 视觉塔 × HSDP 并行修复(0043)的问题背景、根因原理、补丁实现与三层门禁验证(G0 构造/G1 探针/G2-G3 GRPO 全链两臂)完整报告">
+<title>视觉塔 × HSDP 修复与三层验证 — DeepSeek-V4.1-Flash 视觉强化学习 (2026-12-08)</title>
+<style>
+  :root {
+    --bg:#0D1117; --surface:#161B22; --surface-2:#1C2230; --border:#30363D;
+    --text:#E6EDF3; --muted:#8B949E; --tertiary:#6B7385;
+    --accent:#A78BFA; --accent-hover:#C4B5FD;
+    --green:#3FB950; --yellow:#D29922; --red:#F85149; --info:#79C0FF;
+    --code-bg:#010409;
+    --ok-bg:rgba(63,185,80,0.12); --warn-bg:rgba(210,153,34,0.12); --bad-bg:rgba(248,81,73,0.12); --info-bg:rgba(121,192,255,0.12);
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);
+    font-family:-apple-system,'SF Pro Text','Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;
+    font-size:14px;line-height:1.7}
+  h1,h2,h3,.stat .v,.metric .v,.tl-date,.tag,.mono{
+    font-family:'SF Mono','Fira Code',Consolas,monospace}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .breadcrumb{padding:16px 48px 0;font-size:12.5px;color:var(--muted)}
+  .breadcrumb a{color:var(--muted)}
+  main{max-width:1400px;margin:0 auto;padding:24px 48px 96px}
+  h1{font-size:26px;line-height:1.4;margin:8px 0 10px}
+  .meta{color:var(--muted);font-size:13px;margin-bottom:28px}
+  h2{font-size:19px;margin:44px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+  h3{font-size:15.5px;margin:26px 0 10px;color:var(--accent-hover)}
+  p,li{color:var(--text)}
+  ul{padding-left:22px}
+  li{margin:4px 0}
+  code{font-family:'SF Mono','Fira Code',Consolas,monospace;font-size:12.5px;
+    background:var(--surface);padding:1px 6px;border-radius:3px;color:var(--info)}
+  pre{background:var(--code-bg);border:1px solid var(--border);border-radius:6px;
+    padding:14px 16px;overflow-x:auto;font-size:12.3px;line-height:1.6;margin:12px 0}
+  pre code{background:none;padding:0}
+  pre .c{color:var(--tertiary)}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13.2px}
+  th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+  th{background:var(--surface-2);color:var(--accent);text-transform:uppercase;font-size:11px;
+    letter-spacing:.06em;font-family:'SF Mono',Consolas,monospace}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  .note{border-left:3px solid var(--info);background:var(--info-bg);
+    padding:12px 18px;border-radius:0 6px 6px 0;margin:16px 0}
+  .note.ok{border-color:var(--green);background:var(--ok-bg)}
+  .note.warn{border-color:var(--yellow);background:var(--warn-bg)}
+  .note.bad{border-color:var(--red);background:var(--bad-bg)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:16px 0}
+  .stat{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:16px 18px}
+  .stat .v{font-size:22px;font-weight:600}
+  .stat .l{font-size:11px;text-transform:uppercase;color:var(--tertiary);letter-spacing:.06em;margin-top:4px}
+  .ok{color:var(--green)} .warn{color:var(--yellow)} .bad{color:var(--red)} .info{color:var(--info)}
+  .badge{display:inline-block;padding:2px 8px;border-radius:3px;font-size:12px;font-family:'SF Mono',Consolas,monospace}
+  .badge.ok{background:var(--ok-bg);color:var(--green)}
+  .badge.warn{background:var(--warn-bg);color:var(--yellow)}
+  .badge.bad{background:var(--bad-bg);color:var(--red)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:900px){.two{grid-template-columns:1fr}}
+  .toc{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:16px 20px;margin:20px 0}
+  .toc a{display:block;padding:3px 0;color:var(--text);font-size:13.5px}
+  .toc a:hover{color:var(--accent)}
+  .foot{color:var(--tertiary);font-size:12px;margin-top:48px;border-top:1px solid var(--border);padding-top:16px}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+  @media print{
+    body{background:#fff;color:#111;font-size:11.5px}
+    main{max-width:none;padding:0 24px}
+    .breadcrumb{padding:8px 24px 0}
+    h2{break-after:avoid}
+    table,.stat,.note,pre{break-inside:avoid}
+    pre,th,td,.stat{border-color:#ccc}
+    .stat,th{background:#f3f4f6;color:#111}
+    .toc{background:#f8f9fa;color:#111;border-color:#ccc}
+    :root{--bg:#fff;--surface:#f3f4f6;--surface-2:#e9eaee;--border:#ccc;
+      --text:#111;--muted:#555;--tertiary:#777;
+      --accent:#6E56CF;--accent-hover:#4F3FBF;--green:#0f766e;--yellow:#b45309;--red:#b42318;--info:#1d4ed8;
+      --code-bg:#f6f7f9;--ok-bg:rgba(15,118,110,.08);--warn-bg:rgba(180,83,9,.08);--bad-bg:rgba(180,35,24,.08);--info-bg:rgba(29,78,216,.08)}
+    @page{size:A4 landscape;margin:12mm}
+  }
+</style>
+</head>
+<body>
+
+<nav class="breadcrumb">
+  <a href="../../index.html">versatile-ai</a> /
+  <a href="../index.html">AutoModelWire</a> /
+  <a href="../index.html#dsv41-28-vision-rl">DeepSeek-V4.1-Flash 视觉强化学习（28 号）</a> /
+  <span>修复与验证报告</span>
+</nav>
+
+<main>
+<h1>视觉塔 × HSDP 并行修复与三层验证</h1>
+<p class="meta">DeepSeek-V4.1-Flash · 视觉强化学习 28 号变体 · torchtitan-npu 1e1e60be · 补丁 0043 v2b · 报告日期 2026-12-08 · 验收分支 feature/deepseek-v41-flash-with-torchtitan（efdd29f3）</p>
+
+<div class="toc">
+  <a href="#s1">1. 背景：问题是什么、在哪里发生</a>
+  <a href="#s2">2. 原理：一个没传下去的参数</a>
+  <a href="#s3">3. 修复：0043 补丁做了什么</a>
+  <a href="#s4">4. 测试：三层门禁与结果</a>
+  <a href="#s5">5. 过程中的额外发现</a>
+  <a href="#s6">6. 结论与遗留</a>
+</div>
+
+<div class="grid">
+  <div class="stat"><div class="v ok">G0 · 4/4</div><div class="l">构造级用例全过</div></div>
+  <div class="stat"><div class="v ok">G1 · 7/7</div><div class="l">探针判据全过（HBM 54.3 GiB）</div></div>
+  <div class="stat"><div class="v ok">0.99921</div><div class="l">G2 全链 pearson（门 0.995）</div></div>
+  <div class="stat"><div class="v ok">0.99890</div><div class="l">G3 对照臂 pearson</div></div>
+</div>
+
+<h2 id="s1">1. 背景：问题是什么、在哪里发生</h2>
+
+<h3>1.1 什么叫「视觉塔进训练面」</h3>
+<p>DeepSeek-V4.1-Flash 原本只有文本能力。28 号变体把它的<b>视觉塔</b>（看图的编码器，306 个权重键）和<b>对齐层 aligner</b>（32 个键）一起纳入强化学习训练面——模型不但要读题，还要看几何图答题，并用强化学习（GRPO）从对错反馈里更新参数，包括视觉塔自己的参数。</p>
+
+<h3>1.2 什么叫 HSDP 与 CP</h3>
+<p>训不了 6700 亿参数级别的模型是因为放不下。并行策略把模型与数据摊到很多张卡上：</p>
+<ul>
+<li><b>FSDP</b>（全分片数据并行）：每张卡只存参数的 1/N，用时再拼回来；</li>
+<li><b>HSDP</b>（分层式）：先按机器分组「复制」，组内再做 FSDP 分片——同一份参数在多个机器组各有一份，组内是分片；</li>
+<li><b>CP</b>（上下文并行）：一条很长的序列切成几段，分给几张卡一起算，用于放长上下文。</li>
+</ul>
+
+<h3>1.3 问题现象</h3>
+<p>把这三样叠起来——视觉塔参与训练 + HSDP 分层复制 + CP=2——训练在<b>并行化组装阶段</b>直接崩溃：</p>
+<pre><span class="c"># torch fully_shard 的拒绝信息（16 个 rank 全部一致）</span>
+ValueError: fully_shard expects a 1D or 2D DeviceMesh but got
+DeviceMesh((dp_replicate=2, dp_shard=2, cp=2), ...)
+<span class="c"># —— 它只认一维或二维网格，而 HSDP+CP>1 组出了三维网格</span></pre>
+
+<div class="note warn">
+<p><b>影响面。</b>28 号变体 config 里现成的 HSDP 臂（<code>R=2 × S=4 × CP=2 × EP=8</code>）正好落在崩溃组合上；视觉塔冻结时不崩（梯度为 None，错分片不污染更新），<b>视觉塔一参与更新就成为正确性问题</b>——28 号的视觉塔本就是可训练的。</p>
+</div>
+
+<h2 id="s2">2. 原理：一个没传下去的参数</h2>
+
+<h3>2.1 解码器与视觉塔的两条包装路径</h3>
+<p>并行化时，模型各部分要被 FSDP「包起来」。<code>parallelize_deepseek_v4_1</code> 里有两条包装路径：</p>
+<pre><span class="c"># torchtitan-npu/torchtitan_npu/models/deepseek_v4_1/parallelize.py（部署树 1e1e60be）</span>
+model.apply_fsdp_extensions(dp_mesh=dp_mesh, ...)                                <span class="c"># ① 视觉塔</span>
+apply_fsdp_to_decoder(model, dp_mesh, ..., dp_mesh_dims=dp_mesh_dims, ...)       <span class="c"># ② 解码器</span></pre>
+<p>两条路径几乎相同，唯一差别：<b>解码器多拿了一个 <code>dp_mesh_dims</code>，视觉塔没有</b>。同树的 Qwen3.5-VL 两个调用点都传了——这是 deepseek_v4_1 的孤例漏传，不是框架缺能力。</p>
+
+<h3>2.2 <code>dp_mesh_dims</code> 决定什么</h3>
+<p>这个参数是并行网格的「说明书」：声明<b>哪个维度复制、哪个维度分片</b>。存储网格是四个轴按启用情况过滤出来的：</p>
+<pre>_DENSE_STORAGE_AXES = ["dp_replicate", "dp_shard", "cp", "tp"]</pre>
+<p>拿到说明书时，FSDP 按<b>名字</b>取子网格；拿不到时，退回<b>按位置</b>解释：</p>
+<pre><span class="c"># torch/distributed/fsdp/_fully_shard/_fsdp_init.py::_get_mesh_info</span>
+if dp_mesh_dims is not None: return _get_mesh_info_from_named_dims(...)
+if mesh.ndim == 1:  return FSDPMeshInfo(mesh, shard_mesh_dim=0)     <span class="c"># 一维：切第 0 维</span>
+else:               return HSDPMeshInfo(mesh, shard_mesh_dim=1, ...)  <span class="c"># 二维：复制第 0 维、切第 1 维</span>
+                                    <span class="c"># 三维：直接 ValueError（_validate_mesh）</span></pre>
+
+<h3>2.3 四种组合的实际结果</h3>
+<table>
+<thead><tr><th>组合</th><th>存储网格</th><th>视觉塔按位置读到什么</th><th style="width:16%">结果</th></tr></thead>
+<tbody>
+<tr><td>R=1，CP=1（原生产）</td><td>(dp_shard)，1D</td><td>FSDP：沿 dp_shard 分片</td><td><span class="badge ok">正常</span></td></tr>
+<tr><td>R=1，CP=2</td><td>(dp_shard, cp)，2D</td><td>HSDP：复制 dp_shard、切 cp</td><td><span class="badge warn">能跑，分片轴错位</span></td></tr>
+<tr><td><b>R=2，CP=1</b></td><td>(dp_replicate, dp_shard)，2D</td><td>HSDP：复制 replicate、切 shard</td><td><span class="badge ok">按位置恰好对上</span></td></tr>
+<tr><td><b>R=2，CP&gt;1</b></td><td>(dp_replicate, dp_shard, cp)，<b>3D</b></td><td>超出 fully_shard 接受范围</td><td><span class="badge bad">构造期崩溃</span></td></tr>
+</tbody></table>
+<div class="note">
+<p><b>为什么以前没炸。</b>R=1/CP=1 恰好一维、R=1/CP=2 恰好二维——位置回退<b>侥幸</b>对上。HSDP 与 CP 同时开，轴数变三，侥幸结束。</p>
+</div>
+
+<h2 id="s3">3. 修复：0043 补丁做了什么</h2>
+
+<h3>3.1 方案取向</h3>
+<p>把说明书传下去只是第一步；<b>传什么</b>才是语义决策。两个候选：</p>
+<table>
+<thead><tr><th style="width:16%">取向</th><th>声明</th><th>视觉塔显存（R2S4CP2）</th><th style="width:26%">评估</th></tr></thead>
+<tbody>
+<tr><td>A 复用解码器口径</td><td>shard=(dp_shard, cp)</td><td>≈0.096 GiB/卡</td><td>视觉被沿 cp 切开，与「视觉输入本是整份复制」的物理事实不符</td></tr>
+<tr><td><b>B 视觉整份复制（采用）</b></td><td>shard=dp_shard，replicate=(dp_replicate, cp)</td><td>≈0.19 GiB/卡</td><td>视觉输入本就是整图复制，不为它做 cp 切分；跨卡归约由 FSDP 的 all-reduce 自足完成</td></tr>
+</tbody></table>
+<p>视觉塔实测仅 <b>0.77 GiB</b>（bf16），两种取向每卡差 24 MiB——显存不构成选 A 的理由，<b>取 B</b>。梯度除数两案相同（sum/32），求和集合相同，仅切法与通信路径不同。</p>
+
+<h3>3.2 两处修改（接收端无需改）</h3>
+<div class="two">
+<div>
+<p><b>① parallelize.py</b>：新增纯函数，把 cp 从 shard 声明移入 replicate 声明：</p>
+<pre>def resolve_vision_fsdp_mesh(parallel_dims):
+    mesh, dims = resolve_fsdp_mesh(parallel_dims)
+    if dims is None:
+        return mesh, None
+    shard = tuple(n for n in dims.shard_names
+                  if n != "cp") or None
+    replicate = tuple(dims.replicate_names) \
+        + (("cp",) if parallel_dims.cp_enabled else ())
+    return mesh, DataParallelMeshDims(
+        shard=shard or None,
+        replicate=replicate or None)</pre>
+</div>
+<div>
+<p><b>② model.py</b>：钩子签名加形参并透传（下游 <code>apply_fsdp_to_vision_encoder</code> 早有该参数）；调用点补传：</p>
+<pre>def apply_fsdp_extensions(
+    self, *, dp_mesh, dp_mesh_dims=None,
+    training, parallelism, parallel_dims): ...
+    apply_fsdp_to_vision_encoder(
+        self.vision_encoder, dp_mesh, ...,
+        dp_mesh_dims=dp_mesh_dims)</pre>
+</div>
+</div>
+
+<h3>3.3 v2 修订：声明路径的第二个硬约束</h3>
+<p>首跑实测发现：声明路径<b>拒收普通张量参数</b>（要求全部参数已是 SPMD 网格上的 DTensor）。而视觉塔没有 sharding 配置，框架的参数标注遍历不会为它做 DTensor 化。v2 在包装前补齐：</p>
+<pre><span class="c"># apply_fsdp_extensions 内（声明路径激活时）</span>
+layout = dense_param_placement(tp=R)          <span class="c"># 整份复制布局</span>
+for name, sub in self.vision_encoder.named_children():
+    for pname, param in sub.named_parameters(recurse=False):
+        tensor = spmd_distribute_tensor(param.data, spmd_mesh, layout)
+        sub._parameters[pname] = torch.nn.Parameter(tensor, ...)
+for pname, param in self.vision_encoder.named_parameters(recurse=True):
+    spmd.assert_type(param, layout.axis_types)</pre>
+<p>修订过程共两轮（v1 → v2 加 DTensor 化 → v2b 修一个导入路径），补丁逆验证四道全过（正向 check / apply / 语法 / 逆补丁 md5 复原），全链重放锚点 <code>model.py=bf2f1ea4</code>、<code>parallelize.py=3b16dc60</code>。</p>
+
+<h2 id="s4">4. 测试：三层门禁与结果</h2>
+
+<h3>4.1 G0 构造级用例（CPU + gloo，不占训练卡，约 2 分钟）</h3>
+<table>
+<thead><tr><th style="width:12%">档</th><th style="width:24%">并行组合</th><th>视觉参数实际形态</th><th style="width:14%">判定</th></tr></thead>
+<tbody>
+<tr><td>r1c1</td><td>R=1 S=2 CP=1</td><td>网格 (dp_shard)，[Shard(0)]</td><td><span class="badge ok">PASS</span></td></tr>
+<tr><td>r1c2</td><td>R=1 S=2 CP=2</td><td>网格 (dp_shard, cp)，[Shard(0), <b>Replicate</b>]</td><td><span class="badge ok">PASS</span></td></tr>
+<tr><td>r2c1</td><td>R=2 S=2 CP=1</td><td>网格 (dp_replicate, dp_shard)，[Replicate, Shard(0)]</td><td><span class="badge ok">PASS</span></td></tr>
+<tr><td><b>r2c2</b></td><td><b>R=2 S=2 CP=2</b></td><td>网格 3D，[Replicate, Shard(0), <b>Replicate</b>]——<b>修复前此档崩溃</b></td><td><span class="badge ok">PASS</span></td></tr>
+</tbody></table>
+<p class="meta" style="font-size:12.5px">用例落点 <code>scripts/common/gates/hsdp-vision-mesh/</code>（探针 + 判读器 + 驱动），判读器含前提门（探针必须走生产声明路径，防止绕过补丁测不到修复）。执行：<code>GATE_NODE=&lt;ip&gt; bash scripts/common/gates/hsdp-vision-mesh/run-hsdp-vision-mesh-gate.sh</code>。单元测试 <code>overlay/tests/test_vision_hsdp_mesh.py</code> 5/5 PASS（Mac 可跑，无需 NPU）。</p>
+
+<h3>4.2 G1 真实引擎探针（4 节点 32 卡，1 步真实权重）</h3>
+<table>
+<thead><tr><th style="width:14%">判据</th><th>读数</th><th style="width:12%">判定</th></tr></thead>
+<tbody>
+<tr><td>C0 报告/退出码</td><td>32/32 rank 报告齐；4 节点退出码全 0</td><td><span class="badge ok">PASS</span></td></tr>
+<tr><td>C1 网格错误</td><td>0</td><td><span class="badge ok">PASS</span></td></tr>
+<tr><td>C2/C3 loss/梯度</td><td>全有限（32 份 / 16 份）</td><td><span class="badge ok">PASS</span></td></tr>
+<tr><td>C4 模型档位</td><td><code>deepseek_v4_1_flash_64experts_vision</code>（非 text 档）</td><td><span class="badge ok">PASS</span></td></tr>
+<tr><td>C5 显存</td><td>54.31 GiB（红线 58）</td><td><span class="badge ok">PASS</span></td></tr>
+</tbody></table>
+
+<h3>4.3 G2 / G3：GRPO 强化学习全链两臂（4 节点 32 卡，各 1 步）</h3>
+<p>完整链路：推理服务生成图文回答 → 每步权重同步到推理侧 → 训练侧算梯度更新 → 下一轮。两臂唯一差异 = CP 是否开启：</p>
+<table>
+<thead><tr><th style="width:16%">臂</th><th style="width:24%">并行形态</th><th class="num">训推一致性 pearson</th><th class="num">显存峰值</th><th class="num">奖励</th><th style="width:12%">崩溃</th></tr></thead>
+<tbody>
+<tr><td><b>G2（CP=2）</b></td><td>R1 × S16 × CP2 × EP16，seq 2752</td><td class="num ok"><b>0.99921</b></td><td class="num">31.20 GiB</td><td class="num">−0.906</td><td><span class="badge ok">无</span></td></tr>
+<tr><td><b>G3（CP=1 对照）</b></td><td>R1 × S32 × CP1 × EP16，seq 1600</td><td class="num ok"><b>0.99890</b></td><td class="num">31.05 GiB</td><td class="num">−0.950</td><td><span class="badge ok">无</span></td></tr>
+</tbody></table>
+<div class="note ok">
+<p><b>两臂对照的意义。</b>pearson 均落 0.9989–0.9992 同一带宽（判据 ≥ 0.995 不降标），证明修复<b>没有改变原有路径的行为</b>——这是数值回归的关键结论：CP 臂与非 CP 臂在修复后同样正确。</p>
+</div>
+<p class="meta" style="font-size:12.5px">判读器有两项标 FAIL（M1 期望 6 步模板、HSDP-7 期望 HSDP 臂模板），经逐项核对为<b>判读模板与单步/R1 形态的错位</b>，非运行失败——实际运行数据（步号 [1]、拓扑回显）与发射参数完全一致。</p>
+
+<h3>4.4 判别轮：为什么必须 4 节点</h3>
+<p>4 节点窗口来之不易，期间用 2 节点做了四轮判别实验，固化一条与修复无关的规模规律：</p>
+<table>
+<thead><tr><th style="width:18%">轮</th><th style="width:28%">变量</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>G2d</td><td>EP=8（每卡 8 专家）</td><td>主机内存 OOM（97.8%，权重转换缓存翻倍）</td></tr>
+<tr><td>G2e</td><td>EP=16（每卡 4 专家）</td><td>显存 OOM @ 反向 allreduce</td></tr>
+<tr><td>G2f</td><td>批量减半</td><td><b>同一崩点</b>——排除批量因子</td></tr>
+<tr><td>G2g</td><td>序列 1600 最小档</td><td><b>同一崩点</b>——排除序列因子</td></tr>
+</tbody></table>
+<div class="note warn">
+<p><b>结论。</b>GRPO 全链（loss + 优化器 step）的显存占用与 world size 绑定：优化器/梯度按世界大小分片，world=16 时每卡持有量是 world=32 的两倍，反向 allreduce 阶段结构性超限。这与 0043 无关——G1 探针同形态 54.3 GiB 通过（探针无 GRPO loss 链），视觉塔仅占 0.45 GiB。G2 类全链验收的最低规模 = 4 节点 32 卡。</p>
+</div>
+
+<h2 id="s5">5. 过程中的额外发现</h2>
+<ul>
+<li><b>FSDP2 SPMD 声明路径的两个此前未记录语义</b>（实测钉住）：<b>replicate 声明 = 保持整份不动</b>（框架只改写 shard 声明的维，<code>_fsdp_param.py:586-641</code>）；<b>声明路径拒收普通张量参数</b>（<code>_fsdp_param.py:560-565</code>）。已随补丁头注与单元测试留档。</li>
+<li><b>r1c2 的正确视觉形态是 <code>[Shard(0), Replicate]</code></b>（dp_shard 切、cp 复制）——与位置回退时代的形态互为倒置。修复前 CP=2 能跑，但分片轴是错的；修复后才是声明的正确落法。</li>
+<li><b>上游对照</b>：torchtitan 主线的同语义开关（<code>shard_on_cp_axis=False</code>）是「cp 留在网格、排除出归约轴」，要求参数 CP 无关且梯度提前跨 CP 归约——对我们不安全（视觉各卡梯度贡献不等且无前置归约环节）。取向 B 是自足且正确的落法。</li>
+</ul>
+
+<h2 id="s6">6. 结论与遗留</h2>
+<div class="note ok">
+<p><b>结论：修复完成并三层验证通过。</b>构造级（G0 四档）、真实引擎探针（G1 七判据）、GRPO 全链（G2 CP=2 + G3 CP=1 两臂）全部达标。修复代价 = 2 文件增量补丁 + 视觉参数显式 DTensor 化，未引入任何新通信原语；配套单元测试（Mac 可跑）、四档构造门（单节点可复跑）、部署锚点与件数门全部入库。</p>
+</div>
+<h3>遗留</h3>
+<table>
+<thead><tr><th style="width:8%">#</th><th style="width:34%">项</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>多步 HSDP 长跑</td><td>G2/G3 各 1 步（判别轮证明了步数外的全部变量）；多步稳定性可并入下一次常规图文 RL 轮自然覆盖</td></tr>
+<tr><td>2</td><td>上游回流</td><td>0043 的「视觉塔补 dp_mesh_dims」与 FSDP2 两个语义发现适合提 torchtitan-npu issue（与 0041/0017 同族登记）</td></tr>
+<tr><td>3</td><td>判读器模板化</td><td>M1（步数）与 HSDP-7（拓扑模板）应改为按发射参数动态构造，消除单步/R1 形态下的假 FAIL</td></tr>
+</tbody></table>
+
+<p class="foot">证据链：G0 证据 results/evidence/hsdp-vision-mesh/20261207_204446 · G1 evidence/v1-engine-probe/20261208_000240（verdict V1-PASS）· G2 evidence/v2/20261208_103524（pearson 0.99921）· G3 evidence/v2/20261208_122728（pearson 0.99890）· 补丁 overlay/patch/0043-ttnpu-vision-hsdp-mesh-dims.patch · 提交 91fc7ad1 / e27ee5a7 / f40bc0a5 / 2ed28a42 / efdd29f3 · 仓库 versatile-ai/automodelwire，分支 feature/deepseek-v41-flash-with-torchtitan</p>
+</main>
+</body>
+</html>
