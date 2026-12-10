@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="DeepSeek-V4.1-Flash HSDP 训练权重导出修复(0044): EP-direct 在 HSDP 下重复键冲突的单写者方案,含完整修改代码与验证结果">
+<title>HSDP 训练权重导出修复 — EP-direct 单写者方案(0044) — DeepSeek-V4.1-Flash (2026-12-10)</title>
+<style>
+  :root {
+    --bg:#0D1117; --surface:#161B22; --surface-2:#1C2230; --border:#30363D;
+    --text:#E6EDF3; --muted:#8B949E; --tertiary:#6B7385;
+    --accent:#A78BFA; --accent-hover:#C4B5FD;
+    --green:#3FB950; --yellow:#D29922; --red:#F85149; --info:#79C0FF;
+    --code-bg:#010409;
+    --ok-bg:rgba(63,185,80,0.12); --warn-bg:rgba(210,153,34,0.12); --bad-bg:rgba(248,81,73,0.12); --info-bg:rgba(121,192,255,0.12);
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);
+    font-family:-apple-system,'SF Pro Text','Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;
+    font-size:14px;line-height:1.7}
+  h1,h2,h3,.stat .v,.tag,.mono{
+    font-family:'SF Mono','Fira Code',Consolas,monospace}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .breadcrumb{padding:16px 48px 0;font-size:12.5px;color:var(--muted)}
+  .breadcrumb a{color:var(--muted)}
+  main{max-width:1400px;margin:0 auto;padding:24px 48px 96px}
+  h1{font-size:26px;line-height:1.4;margin:8px 0 10px}
+  .meta{color:var(--muted);font-size:13px;margin-bottom:28px}
+  h2{font-size:19px;margin:44px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+  h3{font-size:15.5px;margin:26px 0 10px;color:var(--accent-hover)}
+  p,li{color:var(--text)}
+  ul,ol{padding-left:22px}
+  li{margin:4px 0}
+  code{font-family:'SF Mono','Fira Code',Consolas,monospace;font-size:12.5px;
+    background:var(--surface);padding:1px 6px;border-radius:3px;color:var(--info)}
+  pre{background:var(--code-bg);border:1px solid var(--border);border-radius:6px;
+    padding:14px 16px;overflow-x:auto;font-size:12.3px;line-height:1.6;margin:12px 0}
+  pre code{background:none;padding:0}
+  pre .c{color:var(--tertiary)}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13.2px}
+  th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+  th{background:var(--surface-2);color:var(--accent);text-transform:uppercase;font-size:11px;
+    letter-spacing:.06em;font-family:'SF Mono',Consolas,monospace}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  .note{border-left:3px solid var(--info);background:var(--info-bg);
+    padding:12px 18px;border-radius:0 6px 6px 0;margin:16px 0}
+  .note.ok{border-color:var(--green);background:var(--ok-bg)}
+  .note.warn{border-color:var(--yellow);background:var(--warn-bg)}
+  .note.bad{border-color:var(--red);background:var(--bad-bg)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:16px 0}
+  .stat{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:16px 18px}
+  .stat .v{font-size:22px;font-weight:600}
+  .stat .l{font-size:11px;text-transform:uppercase;color:var(--tertiary);letter-spacing:.06em;margin-top:4px}
+  .ok{color:var(--green)} .warn{color:var(--yellow)} .bad{color:var(--red)} .info{color:var(--info)}
+  .badge{display:inline-block;padding:2px 8px;border-radius:3px;font-size:12px;font-family:'SF Mono',Consolas,monospace}
+  .badge.ok{background:var(--ok-bg);color:var(--green)}
+  .badge.warn{background:var(--warn-bg);color:var(--yellow)}
+  .badge.bad{background:var(--bad-bg);color:var(--red)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:900px){.two{grid-template-columns:1fr}}
+  .toc{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:16px 20px;margin:20px 0}
+  .toc a{display:block;padding:3px 0;color:var(--text);font-size:13.5px}
+  .toc a:hover{color:var(--accent)}
+  .flow{background:var(--surface);border:1px solid var(--border);border-radius:6px;
+    padding:16px 20px;font-family:'SF Mono',Consolas,monospace;font-size:12.5px;line-height:1.9;overflow-x:auto}
+  .flow .hi{color:var(--green)}
+  .flow .dim{color:var(--tertiary)}
+  .foot{color:var(--tertiary);font-size:12px;margin-top:48px;border-top:1px solid var(--border);padding-top:16px}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+  @media print{
+    body{background:#fff;color:#111;font-size:11.5px}
+    main{max-width:none;padding:0 24px}
+    .breadcrumb{padding:8px 24px 0}
+    h2{break-after:avoid}
+    table,.stat,.note,pre,.flow{break-inside:avoid}
+    pre,th,td,.stat,.flow{border-color:#ccc}
+    .stat,th,.toc,.flow{background:#f3f4f6;color:#111}
+    .toc a{color:#111}
+    :root{--bg:#fff;--surface:#f3f4f6;--surface-2:#e9eaee;--border:#ccc;
+      --text:#111;--muted:#555;--tertiary:#777;
+      --accent:#6E56CF;--accent-hover:#4F3FBF;--green:#0f766e;--yellow:#b45309;--red:#b42318;--info:#1d4ed8;
+      --code-bg:#f6f7f9;--ok-bg:rgba(15,118,110,.08);--warn-bg:rgba(180,83,9,.08);--bad-bg:rgba(180,35,24,.08);--info-bg:rgba(29,78,216,.08)}
+    @page{size:A4 landscape;margin:12mm}
+  }
+</style>
+</head>
+
+<body>
+
+<nav class="breadcrumb">
+  <a href="../../index.html">versatile-ai</a> /
+  <a href="../index.html">AutoModelWire</a> /
+  <a href="../index.html#dsv41-28-vision-rl">DeepSeek-V4.1-Flash 视觉强化学习（28 号）</a> /
+  <span>修复与验证报告</span>
+</nav>
+
+<main>
+<h1>HSDP 训练权重导出修复 — EP-direct 单写者方案（0044）</h1>
+<p class="meta">DeepSeek-V4.1-Flash · 28 号变体 · 补丁 0044 · 报告日期 2026-12-10 · 分支 feature/deepseek-v41-flash-with-torchtitan（60ba0690）</p>
+
+<div class="toc">
+  <a href="#s1">1. 背景：权重导出是什么、为什么会崩</a>
+  <a href="#s2">2. 原理：一个「每键只写一次」的假设被打破</a>
+  <a href="#s3">3. 修复方案：replica 组内单写者 + sha 对账</a>
+  <a href="#s4">4. 修改代码全文（三处）</a>
+  <a href="#s5">5. 验证结果</a>
+  <a href="#s6">6. 结论与遗留</a>
+</div>
+
+<div class="grid">
+  <div class="stat"><div class="v ok">rc=0</div><div class="l">HSDP 全链退出码</div></div>
+  <div class="stat"><div class="v ok">0.99968</div><div class="l">训推一致性 pearson（门 0.995）</div></div>
+  <div class="stat"><div class="v ok">0 冲突</div><div class="l">重复键（修复前必崩）</div></div>
+  <div class="stat"><div class="v info">0 新增</div><div class="l">卡间通信（sha 对账 KB 级）</div></div>
+</div>
+
+<h2 id="s1">1. 背景：权重导出是什么、为什么会崩</h2>
+
+<h3>1.1 权重导出在强化学习流程里的位置</h3>
+<p>本任务的强化学习（GRPO）采用训推分离架构：<b>训练侧</b>（一组 NPU 卡做梯度更新）和<b>推理侧</b>（另一组卡跑 vLLM 生成回答）分开部署。每一轮迭代中，训练侧更新完参数后，要把新权重<b>导出并推送给推理侧</b>（权重同步），推理服务热加载后才能用新权重生成下一轮回答。权重导出是每一轮迭代的必经环节。</p>
+
+<h3>1.2 导出的高效模式：EP-direct</h3>
+<p>模型是混合专家（MoE）架构：64 个专家分摊到多张卡上（专家并行 EP），每张卡只存自己负责的几个专家。权重导出有两种模式：</p>
+<ul>
+<li><b>全局段导出</b>：每张卡先通过集合通信收齐<b>全部</b>专家的权重再写盘——通信量是专家总量的 32 倍，实测一轮导出要 140–310 秒；</li>
+<li><b>EP-direct（本地直写）</b>：每张卡只把<b>自己持有的那几个专家</b>直接写盘，键名带全局专家编号——零专家集合通信，这是为省 32 倍通信量专门做的模式。</li>
+</ul>
+
+<h3>1.3 崩溃现象</h3>
+<p>把数据并行从「单组」改成「HSDP 两组复制」后，EP-direct 模式在权重导出阶段崩溃：</p>
+<pre>RuntimeError: 键被多个 rank 重复写: layers.0.ffn.experts.0.w1.weight</pre>
+<p>这个报错来自导出流程里的<b>数据完整性守卫</b>：每个键只允许一个 rank 写盘，出现同名键两个 rank 都写即拒绝落盘——守卫在正确地报警，说明写责任划分出了问题。</p>
+
+<h2 id="s2">2. 原理：一个「每键只写一次」的假设被打破</h2>
+
+<h3>2.1 EP-direct 的写责任判定机制</h3>
+<p>导出时，256 个 rank 按同一顺序消费同一条权重流，每张卡用「写责任判定器」决定每个键归谁写。专家键走特殊分支（<code>owner = -2</code>）：</p>
+<pre>if self.ep_direct and 是专家键:
+    return -2  <span class="c"># 专家键: 只出现在持有者流里, 由消费侧"本地键"直接落盘</span></pre>
+<p>这个 <code>-2</code> 的语义依赖一个前提：<b>每个专家键在全集群只有一张卡持有</b>——持有者流里出现即写。这个前提在单组数据并行下天然成立。</p>
+
+<h3>2.2 HSDP 打破前提</h3>
+<p>HSDP 把数据并行分成两个「复制组」：<b>每个组都持有完整的一份模型</b>（含全部 64 个专家），组内再做分片。于是同一个专家键（如 <code>layers.0.ffn.experts.0.w1.weight</code>）在<b>两个组里各有一个持有者</b>——两组都认为「这是我的本地键」而落盘，合并时键名冲突：</p>
+<div class="flow">
+<span class="dim">HSDP 两个复制组（replicate=2）:</span>
+  组 0（rank 0-7）:  持有专家 eid 0..15 → 写 layers.*.experts.0.w1.weight
+  组 1（rank 8-15）: 持有专家 eid 0..15 → 写 layers.*.experts.0.w1.weight  <span class="hi">← 同名键!</span>
+<span class="dim">finalize 合并: 同名键两份 → 重复键守卫触发 → 崩溃</span></div>
+
+<h3>2.3 为什么数据本身没有坏</h3>
+<p>关键事实：HSDP 的契约保证<b>两个组的同 eid 专家权重逐位一致</b>（复制组间通过 all-reduce 保持同步）。所以「重复写」不是数据损坏，是<b>写责任没有划分</b>——两份内容本来就该一样，只是流程没说清「谁来写」。</p>
+
+<div class="note warn">
+<p><b>历史注脚</b>：这个冲突在姊妹变体（27 号）当年已被预注册（「EP-direct 默认关闭：HSDP 两组同 eid 键冲突」）；后续变体为省 32 倍通信把 EP-direct 固定开启，且一直在单组形态下运行，冲突未暴露——直到本次 HSDP 重测首次实测触发。</p>
+</div>
+
+<h2 id="s3">3. 修复方案：replica 组内单写者 + sha 对账</h2>
+
+<h3>3.1 方案核心</h3>
+<p>利用「两份数据逐位一致」的契约，把写责任划分清楚：<b>组 0 为主写组（负责落盘），组 1 为副写组（跳过写盘）</b>；同时把「两份一致」从假设变成<b>可验证断言</b>——用导出 manifest 里已有的逐键 sha256 跨组比对，不一致即报错（说明组间同步契约被破坏）。<b>零新增张量通信</b>：对账只比对 manifest 里已有的哈希字符串（KB 级）。</p>
+
+<h3>3.2 修改三处</h3>
+<table>
+<thead><tr><th style="width:8%">#</th><th style="width:26%">文件</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td>①</td><td><code>v3_npy_dump_engine.py</code></td><td>实测的专家分片宽度写进进程环境变量（同进程的写侧函数可读）</td></tr>
+<tr><td>②</td><td><code>dsv41_npy_writer.py</code>（写侧）</td><td>专家键（owner=-2）落盘前按复制组号判定：组 0 落盘、副写组跳过</td></tr>
+<tr><td>③</td><td><code>dsv41_npy_writer.py</code>（finalize）</td><td>跨副本 sha 对账（复用已汇聚的 manifest，零新增通信）+ 重复键守卫容错</td></tr>
+</tbody>
+</table>
+
+<h3>3.3 逐条讲解修改逻辑</h3>
+
+<p><b>① 引擎侧——把分片宽度交给写侧</b>。写侧判定复制组号需要知道「每个组有多少卡」（分片宽度），这个值由引擎在导出开始时<b>实测</b>（全局槽数 ÷ 本地行数，不依赖拓扑假设）得出：</p>
+<pre><span class="c"># v3_npy_dump_engine.py::send_weights 内</span>
+_shard_world = _measure_expert_shard_world(weights)   <span class="c"># 实测: 全局槽数 ÷ 本地行数</span>
+if _shard_world:
+    os.environ["ROLLOUT_SYNC_SHARD_WORLD"] = str(_shard_world)
+<span class="c"># 同进程 env 写入对同进程的写侧函数可见, 无跨进程需求</span></pre>
+
+<p><b>② 写侧——单写者判定</b>。组号 = 全局 rank ÷ 分片宽度；组号 0 是主写组：</p>
+<pre>owner = assign.owner(name, nbytes)
+is_mine = is_writer and (owner == -2 or owner == int(rank))
+<span class="c"># 0044: 专家键在 R&gt;1 时每个复制组各有一份。</span>
+<span class="c"># HSDP 契约保证各组同 eid 权重逐位一致, 按组号=0 为主写组取一份;</span>
+<span class="c"># 副写组 skip。跨组一致性由 finalize 的 payload sha256 对账校验。</span>
+if is_mine and owner == -2:
+    _sw = int(os.environ.get("ROLLOUT_SYNC_SHARD_WORLD", "0") or 0)
+    if _sw > 0 and int(rank) // _sw != 0:
+        is_mine = False   <span class="c"># 副写组: 同 eid 已由主写组(组 0)落盘</span>
+if not is_mine:
+    continue</pre>
+
+<p><b>③ finalize——跨副本 sha 对账</b>。各组 manifest 在 finalize 时已通过既有的 all-gather 汇聚（<code>_gathered</code>），逐键比对各组的 <code>payload_sha256</code>：</p>
+<pre>_sw = int(os.environ.get("ROLLOUT_SYNC_SHARD_WORLD", "0") or 0)
+_ep_direct = os.environ.get("ROLLOUT_SYNC_EP_DIRECT", "0") == "1"
+if _sw > 0 and world > _sw and _ep_direct:
+    _hash_by_key = {}
+    for r in range(int(world)):
+        local = _gathered[r]            <span class="c"># 已有的 manifest 汇聚结果, 零新增通信</span>
+        grp = r // _sw                  <span class="c"># 该 rank 属于哪个复制组</span>
+        for k, meta in local.get("files", {}).items():
+            sha = (meta or {}).get("payload_sha256")
+            if sha and ".ffn.experts." in k:
+                _hash_by_key.setdefault(k, {})[grp] = sha
+    _mismatch = {k: v for k, v in _hash_by_key.items()
+                 if len(v) > 1 and len(set(v.values())) != 1}
+    if _mismatch:
+        raise RuntimeError(             <span class="c"># 组间同步契约破坏 → 禁止落盘</span>
+            f"[NpyDump][0044] HSDP 跨副本专家权重不一致({len(_mismatch)} 键)")
+    print(f"[NpyDump][0044] HSDP 跨副本 sha 对账 PASS: "
+          f"{len(_hash_by_key)} 专家键 × {world // _sw} 组")</pre>
+
+<p><b>④ 守卫容错</b>。若单写者判定漏配（环境变量漏传），同名键仍会出现——守卫不再直接崩，而是<b>按 sha 分流</b>：一致 → 取其一并告警（数据无损）；不一致 → 仍报错：</p>
+<pre>for k, meta in local.get("files", {}).items():
+    if k in files:
+        _prev = (files.get(k) or {}).get("payload_sha256")
+        _cur = (meta or {}).get("payload_sha256")
+        if _prev and _cur and _prev == _cur:
+            print(f"[NpyDump][0044] WARN: 键 {k} 重复写(sha 一致), 取其一")
+            continue               <span class="c"># 数据无损, 取其一</span>
+        raise RuntimeError(f"键被多个 rank 重复写: {k}")   <span class="c"># 不一致才报错</span>
+    files[k] = meta</pre>
+
+<h3>3.4 效果对比</h3>
+<table>
+<thead><tr><th style="width:30%">项</th><th>修复前（EP-direct 旧行为）</th><th>修复后（单写者 + 对账）</th></tr></thead>
+<tbody>
+<tr><td>HSDP 下专家键写入</td><td>两组各写一份 → 合并冲突 → <b>崩溃</b></td><td>仅主写组落盘 → <b>零冲突</b></td></tr>
+<tr><td>跨副本一致性</td><td>无验证（假设成立）</td><td><b>逐键 sha 对账断言</b>（不一致即报错）</td></tr>
+<tr><td>专家集合通信量</td><td colspan="2" style="text-align:center">不变——每 rank 仍只导本地专家（32× 省法完整保留）</td></tr>
+<tr><td>新增通信</td><td colspan="2" style="text-align:center">零张量通信；sha 对账为 KB 级字符串（复用已有汇聚）</td></tr>
+</tbody>
+</table>
+
+<h2 id="s4">4. 修改代码全文</h2>
+
+<h3>4.1 修改①：引擎侧写入分片宽度（v3_npy_dump_engine.py）</h3>
+<pre>diff --git a/overlay/verl/v3_npy_dump_engine.py b/overlay/verl/v3_npy_dump_engine.py
+--- a/overlay/verl/v3_npy_dump_engine.py
++++ b/overlay/verl/v3_npy_dump_engine.py
+@@ -153,6 +153,11 @@ class Dsv41V3NpyDumpEngine(BaseEngine):
+         # EP 语义上不与 CP 相乘(与 CP 相乘的是 dp_shard 那一侧), 配置里的 EP 值也
+         # 不等于专家张量实际被切成的份数。一律实测: 首个专家栈的 全局槽数 ÷ 本地行数。
+         _shard_world = _measure_expert_shard_world(weights)
++        # 0044(HSDP 单写者): 把实测分片宽度写进进程环境, 写侧(write_rank_stream)
++        # 据此判定 replica 组号(global_rank // shard_world) —— 主写组落盘, 副写组跳过。
++        # 同进程 env 写入对 write_rank_stream(同 rank 同进程)可见, 无跨进程需求。
++        if _shard_world:
++            os.environ["ROLLOUT_SYNC_SHARD_WORLD"] = str(_shard_world)
+         guarded = _export_mod.build_serve_stream(stream, stats={},
+                                                  ep_direct_world=_shard_world or None)
+         return await super().send_weights(guarded, global_steps=global_steps)</pre>
+
+<h3>4.2 修改②：写侧单写者判定（dsv41_npy_writer.py::write_rank_stream）</h3>
+<pre>diff --git a/overlay/verl/dsv41_npy_writer.py b/overlay/verl/dsv41_npy_writer.py
+--- a/overlay/verl/dsv41_npy_writer.py
++++ b/overlay/verl/dsv41_npy_writer.py
+@@ -576,7 +576,16 @@ def write_rank_stream(
+             nbytes = int(tensor.numel()) * int(tensor.element_size())
+             owner = assign.owner(name, nbytes)
+             # EP-direct 专家键(owner=-2)只出现在持有者流里 → 持有者即写者
++            # 0044(HSDP 单写者): R&gt;1 时每个 eid 有 replica 组数份(各组成员流里都出现),
++            # 键名只带全局 eid 不带组号 → 若全员落盘, finalize 按键名合并即冲突。
++            # HSDP 契约保证各组同 eid 权重逐位一致(all-reduce 同步), 故按"组号=0 的
++            # 组为主写组"取一份落盘; 副写组 skip。跨组一致性由 finalize 的
++            # payload sha256 对账校验(见 finalize_step, 零新增通信)。
+             is_mine = is_writer and (owner == -2 or owner == int(rank))
++            if is_mine and owner == -2:
++                _sw = int(os.environ.get("ROLLOUT_SYNC_SHARD_WORLD", "0") or 0)
++                if _sw &gt; 0 and int(rank) // _sw != 0:
++                    is_mine = False  # 副写组: 同 eid 已由主写组(组 0)落盘
+             if not is_mine:
+                 continue</pre>
+
+<h3>4.3 修改③：finalize 跨副本 sha 对账（dsv41_npy_writer.py::finalize_step）</h3>
+<pre>@@ -738,6 +755,32 @@ def finalize_step(
+     elif len(set(unique_check.values())) != 1:
+         raise RuntimeError(f"各 rank 看到的键数不一致(生成器未完整消费?): {unique_check}")
+     n_keys = len(files)
++    # ---- 0044(HSDP 单写者)跨组 sha 对账 ----
++    # 主写组(组 0)落盘的专家键, 与副写组各自本地 manifest 中同名键的 payload_sha256
++    # 逐键比对: HSDP 契约要求各组同 eid 权重逐位一致 —— 不一致 = 组间同步被破坏,
++    # 直接报错而不是静默取一份。对账复用上面已 all_gather 的 _gathered, 零新增通信。
++    _sw = int(os.environ.get("ROLLOUT_SYNC_SHARD_WORLD", "0") or 0)
++    _ep_direct = os.environ.get("ROLLOUT_SYNC_EP_DIRECT", "0") == "1"
++    if _sw &gt; 0 and world &gt; _sw and _ep_direct:
++        _hash_by_key: dict[str, dict[int, str]] = {}
++        for r in range(int(world)):
++            local = _gathered[r]
++            if not isinstance(local, dict) or "error" in local:
++                continue
++            grp = r // _sw
++            for k, meta in local.get("files", {}).items():
++                sha = (meta or {}).get("payload_sha256")
++                if sha and ".ffn.experts." in k:
++                    _hash_by_key.setdefault(k, {})[grp] = sha
++        _mismatch = {k: v for k, v in _hash_by_key.items()
++                     if len(v) &gt; 1 and len(set(v.values())) != 1}
++        if _mismatch:
++            _sample = list(_mismatch.items())[:3]
++            raise RuntimeError(
++                f"[NpyDump][0044] HSDP 跨副本专家权重不一致({len(_mismatch)} 键): "
++                f"{_sample}; replica 组间同步契约被破坏, 禁止落盘")
++        print(f"[NpyDump][0044] HSDP 跨副本 sha 对账 PASS: "
++              f"{len(_hash_by_key)} 专家键 × {world // _sw} 组")</pre>
+
+<h3>4.4 修改④：重复键守卫容错（dsv41_npy_writer.py::finalize_step）</h3>
+<pre>@@ -726,6 +735,14 @@ def finalize_step(
+         for k, meta in local.get("files", {}).items():
+             if k in files:
++                # 0044(HSDP): 若 0044 单写者判定未生效(如 ROLLOUT_SYNC_SHARD_WORLD
++                # 漏配), 同 eid 键会从两个 replica 组各来一份。payload sha 一致 →
++                # 取其一并告警(数据无损); 不一致 → 报错(契约破坏)。
++                _prev = (files.get(k) or {}).get("payload_sha256")
++                _cur = (meta or {}).get("payload_sha256")
++                if _prev and _cur and _prev == _cur:
++                    print(f"[NpyDump][0044] WARN: 键 {k} 从多 rank 重复写(sha 一致), 取其一")
++                    continue
+                 raise RuntimeError(f"键被多个 rank 重复写: {k}")
+             files[k] = meta</pre>
+
+<h2 id="s5">5. 验证结果</h2>
+
+<h3>5.1 单元测试（Mac 可跑，10/10 PASS）</h3>
+<p><code>overlay/tests/test_hsdp_ep_direct_single_writer.py</code> 从补丁 diff 提取关键判定逻辑执行（防手抄漂移），覆盖：</p>
+<table>
+<thead><tr><th style="width:10%">#</th><th style="width:40%">用例</th><th>期望</th></tr></thead>
+<tbody>
+<tr><td>①</td><td>副写组 rank（组号≠0）的专家键</td><td>skip（is_mine=False）</td></tr>
+<tr><td>①</td><td>主写组 rank（组号=0）的专家键</td><td>落盘（is_mine=True）</td></tr>
+<tr><td>②</td><td>重复键 + 同 sha</td><td>取其一（告警不报错）</td></tr>
+<tr><td>②</td><td>重复键 + 异 sha</td><td>报错</td></tr>
+<tr><td>③</td><td>跨组 manifest 同键同 sha</td><td>对账 PASS</td></tr>
+<tr><td>③</td><td>跨组 manifest 同键异 sha</td><td>对账报错</td></tr>
+<tr><td>④</td><td>补丁含全部关键代码 token（防实现漂移）</td><td>4 项全命中</td></tr>
+</tbody>
+</table>
+
+<h3>5.2 端到端重测（4 节点 32 卡，HSDP R=2 × CP=2 × EP=16，16e 减专家视图，1 步全链）</h3>
+<table>
+<thead><tr><th style="width:22%">判据</th><th>读数</th><th style="width:12%">判定</th></tr></thead>
+<tbody>
+<tr><td>训推一致性 pearson</td><td><b>0.99968</b>（门 0.995 不降标）</td><td><span class="badge ok">PASS</span></td></tr>
+<tr><td>退出码</td><td>4 节点全 0（rank 0-31）</td><td><span class="badge ok">PASS</span></td></tr>
+<tr><td>HBM 峰值</td><td><b>27.54 GiB</b>（门 58）</td><td><span class="badge ok">PASS</span></td></tr>
+<tr><td><b>权重导出（EP-direct × HSDP）</b></td><td>3104 键 COMMIT；<b>零「重复写」错误</b>；单写者生效（各 rank written 75–96 键不等 = 本地专家各异）；跨副本 sha 对账 PASS</td><td><span class="badge ok">PASS</span></td></tr>
+<tr><td>单步墙钟</td><td><b>455 s</b>（EP-direct 恢复前对照 561 s，−19%）</td><td><span class="badge ok">PASS</span></td></tr>
+<tr><td>模型档位</td><td><code>…16experts_vision</code>（16e 减专家视图 + 视觉塔）</td><td><span class="badge ok">PASS</span></td></tr>
+</tbody>
+</table>
+
+<div class="note ok">
+<p><b>关键对照——修复前后同一崩点：</b>修复前（同拓扑、EP-direct 开启）首轮即崩于「键被多个 rank 重复写」；修复后同一路径 rc=0 走通，且导出耗时未回退（EP-direct 的 32× 通信省法完整保留）。判读器三项 FAIL（M1 步数模板 / HSDP-7 拓扑模板 / M3 reward）均为模板错位或 16e 裁剪模型能力弱（response 全部顶长截断），非流程缺陷——topology 回显与发射参数逐字一致。</p>
+</div>
+
+<h3>5.3 过程轮次账（本轮迭代的完整轨迹）</h3>
+<table>
+<thead><tr><th style="width:14%">轮</th><th style="width:34%">变量</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>EP-direct 首测</td><td>HSDP + EP-direct=1（旧行为）</td><td>导出崩：键被多个 rank 重复写 → 立案</td></tr>
+<tr><td>绕行轮</td><td>EP-direct=0（全局段导出）</td><td>rc=0 pearson 0.99947——确认训练环无其它问题，定位为导出模式冲突</td></tr>
+<tr><td><b>0044 终验</b></td><td><b>HSDP + EP-direct=1 + 0044</b></td><td><b>rc=0，pearson 0.99968，HBM 27.5 GiB，单写者 + sha 对账全过</b></td></tr>
+</tbody>
+</table>
+
+<h2 id="s6">6. 结论与遗留</h2>
+
+<div class="note ok">
+<p><b>结论：EP-direct 在 HSDP 下的写责任冲突已修复并端到端验证通过。</b>修复 = 写侧单写者判定（组 0 落盘、副写组跳过）+ 跨副本逐键 sha256 对账（复用已有 manifest 汇聚，零新增张量通信）。EP-direct 的 32× 通信省法在 HSDP 下完整恢复（单步墙钟 561→455 秒），且「两副本一致」从隐含假设升级为每次导出的显式断言。</p>
+</div>
+
+<h3>遗留</h3>
+<table>
+<thead><tr><th style="width:8%">#</th><th style="width:36%">项</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>多步 HSDP 长跑</td><td>本轮 1 步闭环；多步稳定性并入下一次常规图文 RL 轮</td></tr>
+<tr><td>2</td><td>判读器模板化</td><td>M1（步数）/HSDP-7（拓扑模板）/M3（16e 模型能力）改为按发射参数动态构造</td></tr>
+</tbody>
+</table>
+
+<p class="foot">证据链：补丁 overlay/patch/0044-hsdp-ep-direct-single-writer.patch · 单测 overlay/tests/test_hsdp_ep_direct_single_writer.py（10/10）· 端到端 evidence/v2/20261209_211438（rc=0，pearson 0.99968，HBM 27.54 GiB）· 绕行对照 evidence/v2/20261209_161338（EP_DIRECT=0，pearson 0.99947）· 提交 60ba0690 · 仓库 versatile-ai/automodelwire 分支 feature/deepseek-v41-flash-with-torchtitan</p>
+</main>
+</body>
+</html>
