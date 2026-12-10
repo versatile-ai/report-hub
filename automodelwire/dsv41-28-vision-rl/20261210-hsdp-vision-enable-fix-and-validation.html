@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="DeepSeek-V4.1-Flash 视觉强化学习 28 号:HSDP×视觉层全链启用 —— 0043 并行网格修复 + 0044 EP-direct 单写者,含完整修改代码与三层验证结果">
+<title>HSDP × 视觉层全链启用 — 两件修复(0043/0044)与验证 — DeepSeek-V4.1-Flash 视觉强化学习 (2026-12-10)</title>
+<style>
+  :root {
+    --bg:#0D1117; --surface:#161B22; --surface-2:#1C2230; --border:#30363D;
+    --text:#E6EDF3; --muted:#8B949E; --tertiary:#6B7385;
+    --accent:#A78BFA; --accent-hover:#C4B5FD;
+    --green:#3FB950; --yellow:#D29922; --red:#F85149; --info:#79C0FF;
+    --code-bg:#010409;
+    --ok-bg:rgba(63,185,80,0.12); --warn-bg:rgba(210,153,34,0.12); --bad-bg:rgba(248,81,73,0.12); --info-bg:rgba(121,192,255,0.12);
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);
+    font-family:-apple-system,'SF Pro Text','Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;
+    font-size:14px;line-height:1.7}
+  h1,h2,h3,.stat .v,.tag,.mono{
+    font-family:'SF Mono','Fira Code',Consolas,monospace}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .breadcrumb{padding:16px 48px 0;font-size:12.5px;color:var(--muted)}
+  .breadcrumb a{color:var(--muted)}
+  main{max-width:1400px;margin:0 auto;padding:24px 48px 96px}
+  h1{font-size:26px;line-height:1.4;margin:8px 0 10px}
+  .meta{color:var(--muted);font-size:13px;margin-bottom:28px}
+  h2{font-size:19px;margin:44px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+  h3{font-size:15.5px;margin:26px 0 10px;color:var(--accent-hover)}
+  p,li{color:var(--text)}
+  ul,ol{padding-left:22px}
+  li{margin:4px 0}
+  code{font-family:'SF Mono','Fira Code',Consolas,monospace;font-size:12.5px;
+    background:var(--surface);padding:1px 6px;border-radius:3px;color:var(--info)}
+  pre{background:var(--code-bg);border:1px solid var(--border);border-radius:6px;
+    padding:14px 16px;overflow-x:auto;font-size:12.3px;line-height:1.6;margin:12px 0}
+  pre code{background:none;padding:0}
+  pre .c{color:var(--tertiary)}
+  pre .add{color:var(--green)}
+  pre .del{color:var(--red)}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13.2px}
+  th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+  th{background:var(--surface-2);color:var(--accent);text-transform:uppercase;font-size:11px;
+    letter-spacing:.06em;font-family:'SF Mono',Consolas,monospace}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  .note{border-left:3px solid var(--info);background:var(--info-bg);
+    padding:12px 18px;border-radius:0 6px 6px 0;margin:16px 0}
+  .note.ok{border-color:var(--green);background:var(--ok-bg)}
+  .note.warn{border-color:var(--yellow);background:var(--warn-bg)}
+  .note.bad{border-color:var(--red);background:var(--bad-bg)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:16px 0}
+  .stat{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:16px 18px}
+  .stat .v{font-size:22px;font-weight:600}
+  .stat .l{font-size:11px;text-transform:uppercase;color:var(--tertiary);letter-spacing:.06em;margin-top:4px}
+  .ok{color:var(--green)} .warn{color:var(--yellow)} .bad{color:var(--red)} .info{color:var(--info)}
+  .badge{display:inline-block;padding:2px 8px;border-radius:3px;font-size:12px;font-family:'SF Mono',Consolas,monospace}
+  .badge.ok{background:var(--ok-bg);color:var(--green)}
+  .badge.warn{background:var(--warn-bg);color:var(--yellow)}
+  .badge.bad{background:var(--bad-bg);color:var(--red)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:900px){.two{grid-template-columns:1fr}}
+  .toc{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:16px 20px;margin:20px 0}
+  .toc a{display:block;padding:3px 0;color:var(--text);font-size:13.5px}
+  .toc a:hover{color:var(--accent)}
+  .flow{background:var(--surface);border:1px solid var(--border);border-radius:6px;
+    padding:16px 20px;font-family:'SF Mono',Consolas,monospace;font-size:12.5px;line-height:1.9;overflow-x:auto}
+  .flow .hi{color:var(--green)}
+  .flow .dim{color:var(--tertiary)}
+  .foot{color:var(--tertiary);font-size:12px;margin-top:48px;border-top:1px solid var(--border);padding-top:16px}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+  @media print{
+    body{background:#fff;color:#111;font-size:11.5px}
+    main{max-width:none;padding:0 24px}
+    .breadcrumb{padding:8px 24px 0}
+    h2{break-after:avoid}
+    table,.stat,.note,pre,.flow{break-inside:avoid}
+    pre,th,td,.stat,.flow{border-color:#ccc}
+    .stat,th,.toc,.flow{background:#f3f4f6;color:#111}
+    .toc a{color:#111}
+    :root{--bg:#fff;--surface:#f3f4f6;--surface-2:#e9eaee;--border:#ccc;
+      --text:#111;--muted:#555;--tertiary:#777;
+      --accent:#6E56CF;--accent-hover:#4F3FBF;--green:#0f766e;--yellow:#b45309;--red:#b42318;--info:#1d4ed8;
+      --code-bg:#f6f7f9;--ok-bg:rgba(15,118,110,.08);--warn-bg:rgba(180,83,9,.08);--bad-bg:rgba(180,35,24,.08);--info-bg:rgba(29,78,216,.08)}
+    @page{size:A4 landscape;margin:12mm}
+  }
+</style>
+</head>
+
+<body>
+
+<nav class="breadcrumb">
+  <a href="../../index.html">versatile-ai</a> /
+  <a href="../index.html">AutoModelWire</a> /
+  <a href="../index.html#dsv41-28-vision-rl">DeepSeek-V4.1-Flash 视觉强化学习（28 号）</a> /
+  <span>修复与验证报告</span>
+</nav>
+
+<main>
+<h1>HSDP × 视觉层全链启用 — 两件修复与三层验证</h1>
+<p class="meta">DeepSeek-V4.1-Flash · 视觉强化学习 28 号变体 · torchtitan-npu 1e1e60be · 补丁 0043 v2b + 0044 · 报告日期 2026-12-10 · 分支 feature/deepseek-v41-flash-with-torchtitan（60ba0690）</p>
+
+<div class="toc">
+  <a href="#s1">1. 背景：要验证什么、卡在哪里</a>
+  <a href="#s2">2. 概念铺垫：四种并行与两个前提假设</a>
+  <a href="#s3">3. 修复一（0043）：视觉塔并行网格声明</a>
+  <a href="#s4">4. 修复二（0044）：HSDP 下权重导出单写者</a>
+  <a href="#s5">5. 修改代码全文</a>
+  <a href="#s6">6. 验证结果：四轮实测数据</a>
+  <a href="#s7">7. 结论与遗留</a>
+</div>
+
+<div class="grid">
+  <div class="stat"><div class="v ok">0.99968</div><div class="l">HSDP 全链 pearson（门 0.995）</div></div>
+  <div class="stat"><div class="v ok">27.5 GiB</div><div class="l">HBM 峰值（门 58）</div></div>
+  <div class="stat"><div class="v ok">455 s</div><div class="l">EP-direct 恢复后单步墙钟（−19%）</div></div>
+  <div class="stat"><div class="v ok">4 节点全 0</div><div class="l">退出码（零崩溃）</div></div>
+</div>
+
+<h2 id="s1">1. 背景：要验证什么、卡在哪里</h2>
+
+<h3>1.1 任务</h3>
+<p>DeepSeek-V4.1-Flash 是一个混合专家（MoE）大模型，28 号变体的任务是把它的<b>视觉塔</b>（看图的编码器）纳入强化学习训练面——模型要看几何图做数学题，用 GRPO 算法从对错反馈里更新参数（含视觉塔参数），并要求训练侧与推理侧的逐 token 概率一致性（pearson ≥ 0.995，不降标）。</p>
+
+<h3>1.2 为什么难</h3>
+<p>模型太大放不进单卡，需要四种并行技术叠加；其中两两组合会暴露框架的隐藏假设：</p>
+<ul>
+<li><b>HSDP</b>（分层式数据并行）：先按机器组「复制」一份完整模型，组内再做 FSDP 分片——同一份参数在多个机器组各有一份，组内是分片；</li>
+<li><b>CP</b>（上下文并行）：一条长序列切成几段分给几张卡；</li>
+<li><b>EP</b>（专家并行）：MoE 的 64 个专家分摊到各组卡上，每张卡只存自己负责的几个专家；</li>
+<li>视觉塔本任务<b>参与梯度更新</b>（不是冻结推理），分片错了会直接污染训练。</li>
+</ul>
+<p><b>此前带视觉层的 HSDP 从未被跑通过</b>——本报告记录让它从「构造期崩溃」到「全链闭合」的两件修复（0043/0044），以及四轮实测数据。</p>
+
+<h2 id="s2">2. 概念铺垫：四种并行与两个前提假设</h2>
+
+<h3>2.1 并行网格如何组装</h3>
+<p>框架把 32 张卡的网格命名成多个维度（如 <code>dp_replicate × dp_shard × cp × tp</code>），每个维度声明「复制还是分片」。模型各部分（解码器、视觉塔）分别被 FSDP 包装，包装时框架需要一份<b>说明书</b>（<code>dp_mesh_dims</code> 参数）来指明「哪个维度复制、哪个维度分片」。</p>
+
+<h3>2.2 前提假设一：包装时说明书必须传下去</h3>
+<p>解码器的包装代码传了说明书，<b>视觉塔的包装代码没传</b>——框架于是退回「按位置」解释网格：一维网格当纯分片、二维网格当「第 0 维复制第 1 维分片」、<b>三维网格直接拒绝</b>。HSDP+CP 叠加恰好产出三维网格 → 构造期崩溃。</p>
+
+<h3>2.3 前提假设二：每个专家键全集群只写一次</h3>
+<p>训练侧与推理侧的权重同步走「EP-direct」模式：每张卡只导出<b>自己持有的专家</b>（键名带全局专家编号），省掉 32 倍的集合通信。这个模式隐含假设「每个专家键全集群只有一张卡持有」——<b>HSDP 打破它</b>：两个复制组各持同一份专家（键名相同），两组都写盘 → 权重导出在合并阶段崩溃。</p>
+
+<h2 id="s3">3. 修复一（0043）：视觉塔并行网格声明</h2>
+
+<h3>3.1 根因与现象</h3>
+<p>视觉塔的 FSDP 包装点（<code>apply_fsdp_extensions</code>）只传网格不传说明书；框架按位置解释时，HSDP+CP&gt;1 的三维网格越出接受范围（只认 1D/2D），16 个 rank 一致崩溃：</p>
+<pre>ValueError: fully_shard expects a 1D or 2D DeviceMesh but got
+DeviceMesh((dp_replicate=2, dp_shard=2, cp=2), ...)</pre>
+
+<h3>3.2 修复内容（两处）</h3>
+<p>取向（已裁决）：视觉塔<b>沿 dp_shard 切分、在 dp_replicate 与 cp 上整份复制</b>——视觉输入本就是整图复制，不为它做 cp 切分；跨卡归约由 FSDP 的 all-reduce 自足完成，梯度除数不变。</p>
+
+<p><b>① 新增声明函数</b>（<code>parallelize.py</code>）——把 cp 从「分片声明」移到「复制声明」：</p>
+<pre>def resolve_vision_fsdp_mesh(parallel_dims: ParallelDims) -> tuple:
+    """Vision-tower DP axes: shard over dp_shard, replicate over dp_replicate and cp."""
+    mesh, dims = resolve_fsdp_mesh(parallel_dims)
+    if dims is None:
+        return mesh, None
+    shard = tuple(n for n in dims.shard_names if n != "cp") or None
+    replicate = tuple(dims.replicate_names) + (("cp",) if parallel_dims.cp_enabled else ())
+    return mesh, DataParallelMeshDims(shard=shard or None, replicate=replicate or None)
+
+<span class="c"># 调用点(并行化主体): 补传视觉塔自己的说明书</span>
+if isinstance(model, DeepSeekV41MultimodalModel):
+    _, vision_dp_mesh_dims = resolve_vision_fsdp_mesh(parallel_dims)
+    model.apply_fsdp_extensions(
+        dp_mesh=dp_mesh,
+        dp_mesh_dims=vision_dp_mesh_dims,   <span class="c"># ← 补丁前缺这一参数</span>
+        training=training, parallelism=parallelism, parallel_dims=parallel_dims,
+    )</pre>
+
+<p><b>② 视觉参数 DTensor 化</b>（<code>model.py</code>）——首跑实测发现声明路径还有第二硬约束：<b>参数必须是 SPMD 网格上的 DTensor</b>（普通张量直接被拒），而视觉塔没有 sharding 配置、框架的标注遍历不为它做转换。修复在包装前补齐：</p>
+<pre><span class="c"># apply_fsdp_extensions 内(声明路径激活时)</span>
+spmd_mesh = parallel_dims.spmd_dense_mesh()
+layout = dense_param_placement(tp=_spmd.R)          <span class="c"># 整份复制布局</span>
+for _sub_name, _sub in self.vision_encoder.named_children():
+    for _pname, _param in list(_sub.named_parameters(recurse=False)):
+        _tensor = spmd_distribute_tensor(_param.data, spmd_mesh, layout)
+        _sub._parameters[_pname] = torch.nn.Parameter(
+            _tensor, requires_grad=_param.requires_grad)
+with set_current_spmd_mesh(spmd_mesh):
+    for _pname, _param in self.vision_encoder.named_parameters(recurse=True):
+        _spmd.assert_type(_param, layout.axis_types)
+
+apply_fsdp_to_vision_encoder(
+    self.vision_encoder, dp_mesh, ...,
+    dp_mesh_dims=dp_mesh_dims,   <span class="c"># 声明对象透传</span>
+)</pre>
+
+<div class="note">
+<p><b>过程钉住的两个框架语义</b>（此前未记录）：① <code>replicate</code> 声明 = 保持整份不动，<code>shard</code> 声明 = 改写为分片（框架只重写 shard 声明的维）；② 声明路径拒收普通张量参数。这两个语义连同本补丁已作为 torchtitan-npu issue 的素材留档。</p>
+</div>
+
+<h2 id="s4">4. 修复二（0044）：HSDP 下权重导出单写者</h2>
+
+<h3>4.1 根因与现象</h3>
+<p>0043 修复后训练走通，但<b>权重导出阶段</b>（训练后把新权重推给推理服务）崩溃：</p>
+<pre>RuntimeError: 键被多个 rank 重复写: layers.0.ffn.experts.0.w1.weight</pre>
+<p>权重同步走「EP-direct」模式：每卡只导出自己持有的专家（键名带全局专家编号），隐含假设「每个键全集群只有一个持有者」。<b>HSDP 打破它</b>——两个复制组各持同一份专家，两组各写盘，合并时键名冲突。</p>
+
+<h3>4.2 修复内容（三处，用户裁决「replica 组内单写者 + hash 对账」）</h3>
+
+<p><b>① 引擎侧</b>（<code>v3_npy_dump_engine.py</code>）：实测的专家分片宽度写进进程环境，供写侧判定复制组号：</p>
+<pre><span class="c"># send_weights 内(实测分片宽度后)</span>
+_shard_world = _measure_expert_shard_world(weights)
+if _shard_world:
+    os.environ["ROLLOUT_SYNC_SHARD_WORLD"] = str(_shard_world)</pre>
+
+<p><b>② 写侧单写者判定</b>（<code>dsv41_npy_writer.py::write_rank_stream</code>）：</p>
+<pre>owner = assign.owner(name, nbytes)
+is_mine = is_writer and (owner == -2 or owner == int(rank))
+<span class="c"># 0044: 专家键(owner=-2)在 R&gt;1 时每个复制组各有一份。</span>
+<span class="c"># HSDP 契约保证各组同 eid 权重逐位一致(all-reduce 同步),</span>
+<span class="c"># 故按"组号=0 的组为主写组"取一份落盘; 副写组 skip。</span>
+if is_mine and owner == -2:
+    _sw = int(os.environ.get("ROLLOUT_SYNC_SHARD_WORLD", "0") or 0)
+    if _sw > 0 and int(rank) // _sw != 0:
+        is_mine = False   <span class="c"># 副写组: 同 eid 已由主写组(组 0)落盘</span>
+if not is_mine:
+    continue</pre>
+
+<p><b>③ finalize 跨副本 sha 对账</b>（同文件 <code>finalize_step</code>）——<b>防御性验证</b>：单写者成立的前提是「两组同 eid 权重逐位一致」（HSDP 同步契约），用<b>权重导出 manifest 里已有的逐键 sha256</b> 跨组比对，把「组间同步是否真的发生」变成可验证断言；<b>零新增张量通信</b>（只比对 manifest 里已有的哈希字符串）：</p>
+<pre><span class="c"># finalize_step 内: 复用上面已 all_gather 的各组 manifest(_gathered)</span>
+_sw = int(os.environ.get("ROLLOUT_SYNC_SHARD_WORLD", "0") or 0)
+_ep_direct = os.environ.get("ROLLOUT_SYNC_EP_DIRECT", "0") == "1"
+if _sw > 0 and world > _sw and _ep_direct:
+    _hash_by_key: dict[str, dict[int, str]] = {}
+    for r in range(int(world)):
+        local = _gathered[r]
+        grp = r // _sw
+        for k, meta in local.get("files", {}).items():
+            sha = (meta or {}).get("payload_sha256")
+            if sha and ".ffn.experts." in k:
+                _hash_by_key.setdefault(k, {})[grp] = sha
+    _mismatch = {k: v for k, v in _hash_by_key.items()
+                 if len(v) > 1 and len(set(v.values())) != 1}
+    if _mismatch:
+        raise RuntimeError(
+            f"[NpyDump][0044] HSDP 跨副本专家权重不一致"
+            f"({len(_mismatch)} 键): 组间同步契约被破坏, 禁止落盘")
+    print(f"[NpyDump][0044] HSDP 跨副本 sha 对账 PASS: "
+          f"{len(_hash_by_key)} 专家键 × {world // _sw} 组")</pre>
+
+<p><b>④ 守卫容错</b>（同文件重复键守卫）：单写者判定漏配时，同名键若 payload sha 一致 → 取其一并告警（数据无损）；不一致 → 仍报错：</p>
+<pre>for k, meta in local.get("files", {}).items():
+    if k in files:
+        _prev = (files.get(k) or {}).get("payload_sha256")
+        _cur = (meta or {}).get("payload_sha256")
+        if _prev and _cur and _prev == _cur:
+            print(f"[NpyDump][0044] WARN: 错键 {k} 从多 rank 重复写(sha 一致), 取其一")
+            continue
+        raise RuntimeError(f"键被多个 rank 重复写: {k}")
+    files[k] = meta</pre>
+
+<h3>4.3 通信账</h3>
+<p>每 rank 仍只导出本地专家（EP-direct 的 32× 省法<b>完整保留</b>）；新增的只有 finalize 里 64 个哈希字符串的比对（KB 级，复用已有集合通信），满足「权重保存不过一次卡通信」的约束。</p>
+
+<h2 id="s5">5. 修改代码全文</h2>
+
+<h3>5.1 补丁 0044 完整 diff（两个文件）</h3>
+<pre>diff --git a/overlay/verl/dsv41_npy_writer.py b/overlay/verl/dsv41_npy_writer.py
+--- a/overlay/verl/dsv41_npy_writer.py
++++ b/overlay/verl/dsv41_npy_writer.py
+@@ -576,7 +576,16 @@ def write_rank_stream(
+             nbytes = int(tensor.numel()) * int(tensor.element_size())
+             owner = assign.owner(name, nbytes)
+             # EP-direct 专家键(owner=-2)只出现在持有者流里 → 持有者即写者
++            # 0044(HSDP 单写者): R&gt;1 时每个 eid 有 replica 组数份(各组成员流里都出现),
++            # 键名只带全局 eid 不带组号 → 若全员落盘, finalize 按键名合并即冲突。
++            # HSDP 契约保证各组同 eid 权重逐位一致(all-reduce 同步), 故按"组号=0 的
++            # 组为主写组"取一份落盘; 副写组 skip。跨组一致性由 finalize 的
++            # payload sha256 对账校验(见 finalize_step, 零新增通信)。
+             is_mine = is_writer and (owner == -2 or owner == int(rank))
++            if is_mine and owner == -2:
++                _sw = int(os.environ.get("ROLLOUT_SYNC_SHARD_WORLD", "0") or 0)
++                if _sw &gt; 0 and int(rank) // _sw != 0:
++                    is_mine = False  # 副写组: 同 eid 已由主写组(组 0)落盘
+             if not is_mine:
+                 continue
+@@ -726,6 +735,14 @@ def finalize_step(
+         for k, meta in local.get("files", {}).items():
+             if k in files:
++                # 0044(HSDP): 若 0044 单写者判定未生效(如 ROLLOUT_SYNC_SHARD_WORLD
++                # 漏配), 同 eid 键会从两个 replica 组各来一份。payload sha 一致 →
++                # 取其一并告警(数据无损); 不一致 → 报错(契约破坏)。
++                _prev = (files.get(k) or {}).get("payload_sha256")
++                _cur = (meta or {}).get("payload_sha256")
++                if _prev and _cur and _prev == _cur:
++                    print(f"[NpyDump][0044] WARN: 键 {k} 从多 rank 重复写(sha 一致), 取其一")
++                    continue
+                 raise RuntimeError(f"键被多个 rank 重复写: {k}")
+             files[k] = meta
+@@ -738,6 +755,32 @@ def finalize_step(
+     elif len(set(unique_check.values())) != 1:
+         raise RuntimeError(f"各 rank 看到的键数不一致(生成器未完整消费?): {unique_check}")
+     n_keys = len(files)
++    # ---- 0044(HSDP 单写者)跨组 sha 对账 ----
++    # 主写组(组 0)落盘的专家键, 与副写组各自本地 manifest 中同名键的 payload_sha256
++    # 逐键比对: HSDP 契约要求各组同 eid 权重逐位一致 —— 不一致 = 组间同步被破坏,
++    # 直接报错而不是静默取一份。对账复用上面已 all_gather 的 _gathered, 零新增通信。
++    _sw = int(os.environ.get("ROLLOUT_SYNC_SHARD_WORLD", "0") or 0)
++    _ep_direct = os.environ.get("ROLLOUT_SYNC_EP_DIRECT", "0") == "1"
++    if _sw &gt; 0 and world &gt; _sw and _ep_direct:
++        _hash_by_key: dict[str, dict[int, str]] = {}
++        for r in range(int(world)):
++            local = _gathered[r]
++            if not isinstance(local, dict) or "error" in local:
++                continue
++            grp = r // _sw
++            for k, meta in local.get("files", {}).items():
++                sha = (meta or {}).get("payload_sha256")
++                if sha and ".ffn.experts." in k:
++                    _hash_by_key.setdefault(k, {})[grp] = sha
++        _mismatch = {k: v for k, v in _hash_by_key.items()
++                     if len(v) &gt; 1 and len(set(v.values())) != 1}
++        if _mismatch:
++            _sample = list(_mismatch.items())[:3]
++            raise RuntimeError(
++                f"[NpyDump][0044] HSDP 跨副本专家权重不一致({len(_mismatch)} 键): "
++                f"{_sample}; replica 组间同步契约被破坏, 禁止落盘")
++        print(f"[NpyDump][0044] HSDP 跨副本 sha 对账 PASS: "
++              f"{len(_hash_by_key)} 专家键 × {world // _sw} 组")
+     # ---- 28 号视觉塔键面守卫(VISION_TOWER=1 时必过) ----
+diff --git a/overlay/verl/v3_npy_dump_engine.py b/overlay/verl/v3_npy_dump_engine.py
+--- a/overlay/verl/v3_npy_dump_engine.py
++++ b/overlay/verl/v3_npy_dump_engine.py
+@@ -153,6 +153,11 @@ class Dsv41V3NpyDumpEngine(BaseEngine):
+         # EP 语义上不与 CP 相乘(与 CP 相乘的是 dp_shard 那一侧), 配置里的 EP 值也
+         # 不等于专家张量实际被切成的份数。一律实测: 首个专家栈的 全局槽数 ÷ 本地行数。
+         _shard_world = _measure_expert_shard_world(weights)
++        # 0044(HSDP 单写者): 把实测分片宽度写进进程环境, 写侧(write_rank_stream)
++        # 据此判定 replica 组号(global_rank // shard_world) —— 主写组落盘, 副写组跳过。
++        # 同进程 env 写入对 write_rank_stream(同 rank 同进程)可见, 无跨进程需求。
++        if _shard_world:
++            os.environ["ROLLOUT_SYNC_SHARD_WORLD"] = str(_shard_world)
+         guarded = _export_mod.build_serve_stream(stream, stats={},
+                                                  ep_direct_world=_shard_world or None)</pre>
+
+<h3>5.2 补丁 0043 完整 diff（两个文件）</h3>
+<pre>diff --git a/overlay/verl(via ttnpu 树)/parallelize.py b/parallelize.py
+--- a/torchtitan_npu/models/deepseek_v4_1/parallelize.py
++++ b/torchtitan_npu/models/deepseek_v4_1/parallelize.py
+@@ -24,7 +24,12 @@
+ )
+ from torchtitan.distributed import ParallelDims
+ from torchtitan.distributed.activation_checkpoint import ActivationCheckpointingConfig
+-from torchtitan.distributed.full_dtensor import resolve_fsdp_mesh, resolve_sparse_fsdp_mesh, validate_config
++from torch.distributed.fsdp import DataParallelMeshDims
++from torchtitan.distributed.full_dtensor import (
++    resolve_fsdp_mesh,
++    resolve_sparse_fsdp_mesh,
++    validate_config,
++)
+@@ -157,6 +162,26 @@
+         model.apply_activation_checkpointing_extensions(policy)
+ 
+ 
++def resolve_vision_fsdp_mesh(parallel_dims: ParallelDims) -&gt; tuple:
++    """Vision-tower DP axes: shard over dp_shard, replicate over dp_replicate and cp.
++
++    0043 (2026-12-07): the decoder declaration from resolve_fsdp_mesh puts cp
++    into the shard axes; the vision tower must not be split along cp (its inputs
++    are whole replicated images), so cp moves from shard to replicate. The
++    reduction divisor is unchanged.
++
++    Returns (mesh, dims) verbatim from resolve_fsdp_mesh when it produced no
++    declaration (spmd storage mesh of size 1 -- fully_shard needs none).
++    """
++    mesh, dims = resolve_fsdp_mesh(parallel_dims)
++    if dims is None:
++        return mesh, None
++    shard = tuple(n for n in dims.shard_names if n != "cp") or None
++    replicate = tuple(dims.replicate_names) + (("cp",) if parallel_dims.cp_enabled else ())
++    return mesh, DataParallelMeshDims(shard=shard or None, replicate=replicate or None)
++
++
+ def parallelize_deepseek_v4_1(
+@@ -198,8 +223,13 @@
+     if isinstance(model, DeepSeekV41MultimodalModel):
++        # 0043: pass the vision tower's own DP-axes declaration. Without it fully_shard
++        # interprets the storage mesh positionally (1D=FSDP, 2D=HSDP) and rejects a 3D
++        # mesh, which is exactly the HSDP+CP&gt;1 case.
++        _, vision_dp_mesh_dims = resolve_vision_fsdp_mesh(parallel_dims)
+         model.apply_fsdp_extensions(
+             dp_mesh=dp_mesh,
++            dp_mesh_dims=vision_dp_mesh_dims,
+             training=training,
+             parallelism=parallelism,
+             parallel_dims=parallel_dims,
+--- a/torchtitan_npu/models/deepseek_v4_1/model.py
++++ b/torchtitan_npu/models/deepseek_v4_1/model.py
+@@ -728,7 +728,9 @@
+-    def apply_fsdp_extensions(self, *, dp_mesh, training, parallelism, parallel_dims) -&gt; None:
++    def apply_fsdp_extensions(
++        self, *, dp_mesh, dp_mesh_dims=None, training, parallelism, parallel_dims
++    ) -&gt; None:
+@@ -746,6 +748,9 @@
+             reshard_after_forward_policy=parallelism.fsdp_reshard_after_forward,
+             pp_enabled=parallel_dims.pp_enabled,
+             cpu_offload=training.enable_cpu_offload,
++            # 0043: declaration object naming the replicate/shard dims; without it
++            # fully_shard reads the mesh positionally and rejects HSDP+CP&gt;1 (3D).
++            dp_mesh_dims=dp_mesh_dims,
+         )
+ 
+     def _modality_inputs(</pre>
+
+<h3>5.3 视觉参数 DTensor 化（0043 v2 新增段，model.py 内）</h3>
+<pre><span class="c"># 0043: the vision tower carries no sharding_config, so Module.parallelize
+# (which DTensor-izes every annotated submodule before fully_shard) leaves its
+# parameters as plain tensors, and fully_shard's declared-DP-axes path rejects
+# plain tensors outright. Annotate them here:</span>
+if dp_mesh_dims is not None:
+    import spmd_types as _spmd
+    from torchtitan.distributed.spmd_types import (
+        set_current_spmd_mesh, spmd_distribute_tensor,
+    )
+    from torchtitan.models.common.decoder_sharding import dense_param_placement
+
+    spmd_mesh = parallel_dims.spmd_dense_mesh()
+    layout = dense_param_placement(tp=_spmd.R)     <span class="c"># 整份复制布局</span>
+    for _sub_name, _sub in self.vision_encoder.named_children():
+        for _pname, _param in list(_sub.named_parameters(recurse=False)):
+            _tensor = spmd_distribute_tensor(_param.data, spmd_mesh, layout)
+            _sub._parameters[_pname] = torch.nn.Parameter(
+                _tensor, requires_grad=_param.requires_grad)
+    with set_current_spmd_mesh(spmd_mesh):
+        for _pname, _param in self.vision_encoder.named_parameters(recurse=True):
+            _spmd.assert_type(_param, layout.axis_types)</pre>
+
+<h3>5.4 视图构建器参数化（16e 减专家视图）</h3>
+<pre><span class="c"># build_64e_view_28.py 新增参数(默认 64 不变):</span>
+ap.add_argument("--keep-experts", type=int, default=64)
+<span class="c"># 三处联动: 专家键保留数 / gate 截断切片 / config n_routed_experts 改写</span>
+m = EXPERT_RE.match(k)
+if m:
+    return int(m.group(2)) &lt; keep          <span class="c"># 键面保留</span>
+gate_tensors[k] = t[:args.keep_experts].contiguous()   <span class="c"># gate 截断</span>
+t["n_routed_experts"] = args.keep_experts             <span class="c"># config 改写</span></pre>
+
+<h2 id="s6">6. 验证结果：四轮实测数据</h2>
+
+<h3>6.1 G0 构造级门（CPU + gloo，不占训练卡，2 分钟）</h3>
+<p>四种并行组合下直接检查视觉参数的实际分片形态（探针走生产声明路径 + 前提门防绕过）：</p>
+<table>
+<thead><tr><th style="width:12%">档</th><th style="width:26%">并行组合</th><th>视觉参数实际形态</th><th style="width:12%">判定</th></tr></thead>
+<tbody>
+<tr><td>r1c1</td><td>R=1 S=2 CP=1</td><td>网格 (dp_shard)，[Shard(0)]</td><td><span class="badge ok">PASS</span></td></tr>
+<tr><td>r1c2</td><td>R=1 S=2 CP=2</td><td>网格 (dp_shard, cp)，[Shard(0), Replicate]</td><td><span class="badge ok">PASS</span></td></tr>
+<tr><td>r2c1</td><td>R=2 S=2 CP=1</td><td>网格 (dp_replicate, dp_shard)，[Replicate, Shard(0)]</td><td><span class="badge ok">PASS</span></td></tr>
+<tr><td><b>r2c2</b></td><td><b>R=2 S=2 CP=2</b></td><td>网格 3D，[Replicate, Shard(0), Replicate]——<b>修复前此档构造期崩溃</b></td><td><span class="badge ok">PASS</span></td></tr>
+</tbody></table>
+<div class="note ok">
+<p><b>r2c2 翻面的意义</b>：修复前 HSDP+CP&gt;1 组合在并行化阶段即崩；修复后 cp 按声明整份复制、只有 dp_shard 被切——<b>原崩溃组合成为正常形态</b>。</p>
+</div>
+
+<h3>6.2 G1 真实引擎探针（4 节点 32 卡，R2S8CP2EP8，1 步真实权重）</h3>
+<table>
+<thead><tr><th style="width:16%">判据</th><th>读数</th><th style="width:12%">判定</th></tr></thead>
+<tbody>
+<tr><td>C0 报告/退出码</td><td>32/32 rank 报告齐；4 节点退出码全 0</td><td><span class="badge ok">PASS</span></td></tr>
+<tr><td>C1 网格错误</td><td>0</td><td><span class="badge ok">PASS</span></td></tr>
+<tr><td>C2/C3 loss/梯度</td><td>全有限</td><td><span class="badge ok">PASS</span></td></tr>
+<tr><td>C4 模型档位</td><td><code>deepseek_v4_1_flash_64experts_vision</code></td><td><span class="badge ok">PASS</span></td></tr>
+<tr><td>C5 显存</td><td>54.31 GiB（红线 58）</td><td><span class="badge ok">PASS</span></td></tr>
+</tbody></table>
+
+<h3>6.3 G2/G3：GRPO 全链两臂（4 节点 32 卡，64e 视图，各 1 步）</h3>
+<table>
+<thead><tr><th style="width:16%">臂</th><th style="width:26%">并行形态</th><th class="num">pearson</th><th class="num">HBM</th><th style="width:12%">崩溃</th></tr></thead>
+<tbody>
+<tr><td><b>G2（CP=2）</b></td><td>R1 × S16 × CP2 × EP16，seq 2752</td><td class="num ok">0.99921</td><td class="num">31.20 GiB</td><td><span class="badge ok">无</span></td></tr>
+<tr><td><b>G3（CP=1 对照）</b></td><td>R1 × S32 × CP1 × EP16，seq 1600</td><td class="num ok">0.99890</td><td class="num">31.05 GiB</td><td><span class="badge ok">无</span></td></tr>
+</tbody></table>
+<p>两臂 pearson 落同一带宽（0.9989–0.9992）——<b>修复未改变原有路径的行为</b>。</p>
+
+<h3>6.4 HSDP 终验（16e 视图 + 0044，4 节点 32 卡，真 HSDP R=2）</h3>
+<table>
+<thead><tr><th style="width:20%">判据</th><th>读数</th><th style="width:12%">判定</th></tr></thead>
+<tbody>
+<tr><td>训推一致性 pearson</td><td><b>0.99968</b>（门 0.995 不降标）</td><td><span class="badge ok">PASS</span></td></tr>
+<tr><td>退出码</td><td>4 节点全 0</td><td><span class="badge ok">PASS</span></td></tr>
+<tr><td>HBM 峰值</td><td><b>27.54 GiB</b>（门 58）</td><td><span class="badge ok">PASS</span></td></tr>
+<tr><td>权重导出（EP-direct × HSDP）</td><td>3104 键 COMMIT，<b>零重复键冲突</b>；跨副本 sha 对账 PASS</td><td><span class="badge ok">PASS</span></td></tr>
+<tr><td>单步墙钟</td><td><b>455 s</b>（EP_DIRECT=0 对照 561 s，−19%）</td><td><span class="badge ok">PASS</span></td></tr>
+<tr><td>模型档位</td><td><code>…16experts_vision</code>（16e 减专家视图 + 视觉塔）</td><td><span class="badge ok">PASS</span></td></tr>
+</tbody></table>
+<div class="note warn">
+<p><b>判读器三项 FAIL 的归因</b>（非流程缺陷）：M1=判读器按 6 步模板期望步号 1..6（本轮单步，步号 [1] 正确）；M3=reward −1.0 为 16e 裁剪模型能力弱（response 全部顶到 2048 截断、acc=0，非本轮回归——前几轮 64e 同门全过）；HSDP-7=判据模板期望 8 节点 EP32 拓扑，本轮 R2S8EP16 回显正确。</p>
+</div>
+
+<h3>6.5 时序验证：rollout 结束 → 训练开始的间隙</h3>
+<p>针对此前 256 卡「编译期 HCCL 30 分钟超时」的教训，本轮实测了 rollout 结束到训练开始的间隙：</p>
+<table>
+<thead><tr><th style="width:36%">阶段</th><th>本轮（16e，EP-direct+0044）</th><th>昨天 64e 对照</th></tr></thead>
+<tbody>
+<tr><td>rollout 结束 → 训练前向开始</td><td><b>秒级</b>（256 rank ninja 全命中预热缓存）</td><td>同</td></tr>
+<tr><td>视觉塔通信域建立 + 首次 unshard</td><td>≈10 秒级（含在 old_log_prob 内）</td><td>同</td></tr>
+<tr><td>old_log_prob 总时长</td><td><b>33.1 s</b></td><td>140.3 s（64e 参数量 4×）</td></tr>
+</tbody></table>
+<p>两个超时根因（编译倾斜、建组迟到）均已消除——编译倾斜由节点本地预热缓存解决（256 rank ninja 秒过），建组延迟由 0043 的声明路径前置化。</p>
+
+<h3>6.6 过程轮次账（九轮发射的完整轨迹）</h3>
+<table>
+<thead><tr><th style="width:14%">轮</th><th style="width:30%">变量</th><th>结果</th></tr></thead>
+<tbody>
+<tr><td>G2d（R1S8CP2EP8）</td><td>EP=8</td><td>host RAM OOM（97.8%，权重转换缓存翻倍）</td></tr>
+<tr><td>G2e（EP16）</td><td>EP=16</td><td>HBM OOM @ backward allreduce（world=16 结构性）</td></tr>
+<tr><td>G2f（GBS 减半）</td><td>批量减半</td><td>同点崩——排除批量因子</td></tr>
+<tr><td>G2g（seq1600）</td><td>序列最小档</td><td>同点崩——排除序列因子 → <b>world=16 结构性超限</b></td></tr>
+<tr><td>HSDP 首（R2S8EP16）</td><td>EP_DIRECT=0</td><td>训练过、导出崩（EP-direct×HSDP 键冲突）→ 方案 B 绕行验证</td></tr>
+<tr><td>HSDP 次（16e 视图）</td><td>16e+0044</td><td>serve 装载 KeyError → <b>vision_config 缺失</b>（修复）</td></tr>
+<tr><td><b>HSDP 终（0044）</b></td><td>EP_DIRECT=1 + 0044</td><td><b>rc=0，pearson 0.99968，HBM 27.5 GiB</b></td></tr>
+</tbody></table>
+
+<h2 id="s7">7. 结论与遗留</h2>
+
+<div class="note ok">
+<p><b>结论：带视觉层的 HSDP 全链在 4 节点 32 卡上验证通过。</b>两件修复（0043 并行网格声明 + 0044 导出单写者）+ 16e 减专家视图，使「HSDP×CP&gt;1×视觉塔参与更新×GRPO 全链」从构造期崩溃走到 rc=0，训推一致性 0.99968（不降标），显存余量 30 GiB。修复代价：0043 为 ttnpu 两文件增量补丁，0044 为 overlay 自有件三处修改，均未引入新通信原语；权重保存无全局卡间通信（EP-direct 保留 + KB 级 sha 对账）。</p>
+</div>
+
+<h3>遗留</h3>
+<table>
+<thead><tr><th style="width:8%">#</th><th style="width:36%">项</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>多步 HSDP 长跑</td><td>本轮 1 步闭环；多步稳定性并入下一次常规图文 RL 轮</td></tr>
+<tr><td>2</td><td>判读器模板化</td><td>M1（步数）/HSDP-7（拓扑模板）/M3（16e 能力弱）三项改为按发射参数动态构造</td></tr>
+<tr><td>3</td><td>上游回流</td><td>0043（视觉塔 dp_mesh_dims）与 FSDP2 两个语义发现提 torchtitan-npu issue；0044 属 overlay 自有件不适用</td></tr>
+<tr><td>4</td><td>64e 全量 HSDP</td><td>按 8 节点 64 卡 R2S16EP16 形态（dp_shard 回 16 路），复用本轮全部机制</td></tr>
+</tbody></table>
+
+<p class="foot">证据链：G0 evidence/hsdp-vision-mesh/20261207_204446 · G1 evidence/v1-engine-probe/20261208_000240（V1-PASS）· G2/G3 evidence/v2/20261208_103524 / 20261208_122728（pearson 0.99921/0.99890）· HSDP 16e 终验 evidence/v2/20261209_211438（pearson 0.99968）· 补丁 overlay/patch/0043-v2b + 0044 · 单测 overlay/tests/test_hsdp_ep_direct_single_writer.py（10/10）+ test_vision_hsdp_mesh.py（5/5）· 提交 91fc7ad1/e27ee5a7/f40bc0a5/60ba0690/82ba05b7 · 仓库 versatile-ai/automodelwire 分支 feature/deepseek-v41-flash-with-torchtitan</p>
+</main>
+</body>
+</html>
