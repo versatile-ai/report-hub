@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="DeepSeek-V4.1-Flash 28 号 RL 训练数值格式全景: 参数/梯度/优化器状态/权重同步各环节的 dtype 实证(FP32 主权重 + BF16 计算副本), 含证据链与显存含义">
+<title>训练数值格式全景 — 参数·梯度·优化器·同步的 dtype 实证 — DeepSeek-V4.1-Flash 视觉强化学习 (2026-12-10)</title>
+<style>
+  :root {
+    --bg:#FAF7F2; --surface:#FFFFFF; --surface-2:#F1EDE6; --border:#D8D2C4;
+    --text:#1A1814; --muted:#5C574D; --tertiary:#8A8478;
+    --accent:#7A5AF8; --accent-hover:#5F3DC4;
+    --green:#0F766E; --yellow:#B45309; --red:#B42318; --info:#1D4ED8;
+    --code-bg:#F5F2EC;
+    --ok-bg:rgba(15,118,110,0.08); --warn-bg:rgba(180,83,9,0.08); --bad-bg:rgba(180,35,24,0.08); --info-bg:rgba(29,78,216,0.08);
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);
+    font-family:-apple-system,'SF Pro Text','Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;
+    font-size:14px;line-height:1.7}
+  h1,h2,h3,.stat .v,.tag,.mono{
+    font-family:'SF Mono','Fira Code',Consolas,monospace}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .breadcrumb{padding:16px 48px 0;font-size:12.5px;color:var(--muted)}
+  .breadcrumb a{color:var(--muted)}
+  main{max-width:1400px;margin:0 auto;padding:24px 48px 96px}
+  h1{font-size:26px;line-height:1.4;margin:8px 10px}
+  .meta{color:var(--muted);font-size:13px;margin-bottom:28px}
+  h2{font-size:19px;margin:44px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+  h3{font-size:15.5px;margin:26px 0 10px;color:var(--accent-hover)}
+  p,li{color:var(--text)}
+  ul,ol{padding-left:22px}
+  li{margin:4px 0}
+  code{font-family:'SF Mono','Fira Code',Consolas,monospace;font-size:12.5px;
+    background:var(--surface);padding:1px 6px;border-radius:3px;color:var(--info)}
+  pre{background:var(--code-bg);border:1px solid var(--border);border-radius:6px;
+    padding:14px 16px;overflow-x:auto;font-size:12.3px;line-height:1.6;margin:12px 0}
+  pre code{background:none;padding:0}
+  pre .c{color:var(--tertiary)}
+  pre .k{color:var(--accent-hover)}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13.2px}
+  th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+  th{background:var(--surface-2);color:var(--accent);text-transform:uppercase;font-size:11px;
+    letter-spacing:.06em;font-family:'SF Mono',Consolas,monospace}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  .note{border-left:3px solid var(--info);background:var(--info-bg);
+    padding:12px 18px;border-radius:0 6px 6px 0;margin:16px 0}
+  .note.ok{border-color:var(--green);background:var(--ok-bg)}
+  .note.warn{border-color:var(--yellow);background:var(--warn-bg)}
+  .note.bad{border-color:var(--red);background:var(--bad-bg)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:16px 0}
+  .stat{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:16px 18px}
+  .stat .v{font-size:22px;font-weight:600}
+  .stat .l{font-size:11px;text-transform:uppercase;color:var(--tertiary);letter-spacing:.06em;margin-top:4px}
+  .ok{color:var(--green)} .warn{color:var(--yellow)} .bad{color:var(--red)} .info{color:var(--info)}
+  .badge{display:inline-block;padding:2px 8px;border-radius:3px;font-size:12px;font-family:'SF Mono',Consolas,monospace}
+  .badge.ok{background:var(--ok-bg);color:var(--green)}
+  .badge.warn{background:var(--warn-bg);color:var(--yellow)}
+  .badge.bad{background:var(--bad-bg);color:var(--red)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:900px){.two{grid-template-columns:1fr}}
+  .toc{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:16px 20px;margin:20px 0}
+  .toc a{display:block;padding:3px 0;color:var(--text);font-size:13.5px}
+  .toc a:hover{color:var(--accent)}
+  .flow{background:var(--surface);border:1px solid var(--border);border-radius:6px;
+    padding:16px 20px;font-family:'SF Mono',Consolas,monospace;font-size:12.5px;line-height:1.9;overflow-x:auto}
+  .flow .hi{color:var(--green)}
+  .flow .dim{color:var(--tertiary)}
+  .foot{color:var(--tertiary);font-size:12px;margin-top:48px;border-top:1px solid var(--border);padding-top:16px}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+  @media print{
+    body{font-size:11.5px}
+    main{max-width:none;padding:0 24px}
+    .breadcrumb{padding:8px 24px 0}
+    h2{break-after:avoid}
+    table,.stat,.note,pre,.flow{break-inside:avoid}
+    @page{size:A4 landscape;margin:12mm}
+  }
+</style>
+</head>
+
+<body>
+
+<nav class="breadcrumb">
+  <a href="../../index.html">versatile-ai</a> /
+  <a href="../index.html">AutoModelWire</a> /
+  <a href="../index.html#dsv41-28-vision-rl">DeepSeek-V4.1-Flash 视觉强化学习（28 号）</a> /
+  <span>机制实证</span>
+</nav>
+
+<main>
+<h1>训练数值格式全景 — 参数 · 梯度 · 优化器 · 权重同步的 dtype 实证</h1>
+<p class="meta">DeepSeek-V4.1-Flash · 28 号变体（视觉强化学习） · 配置口径 = HSDP R2×S8×CP2×EP16（16e 视图, 4 节点 32 rank, optimizer_offload=1） · 报告日期 2026-12-10 · 镜像 torchtitan-npu @1e1e60be + verl @3c6d9b43</p>
+
+<div class="toc">
+  <a href="#s1">1. 一句话结论</a>
+  <a href="#s2">2. 全链 dtype 表</a>
+  <a href="#s3">3. 证据链：五个环节逐一实证</a>
+  <a href="#s4">4. FSDP2 混合精度语义：为什么"bf16 计算"不等于"bf16 梯度"</a>
+  <a href="#s5">5. 显存含义与 HBM 账本对账</a>
+  <a href="#s6">6. 可选的降精度档位（未启用，留作裁决项）</a>
+</div>
+
+<div class="grid">
+  <div class="stat"><div class="v">FP32</div><div class="l">主权重（含专家, HBM 驻留）</div></div>
+  <div class="stat"><div class="v">BF16</div><div class="l">前向/反向计算副本（unshard 瞬时）</div></div>
+  <div class="stat"><div class="v">FP32</div><div class="l">梯度（规约与落地）</div></div>
+  <div class="stat"><div class="v">BF16</div><div class="l">权重同步线值（dump → serve reload）</div></div>
+</div>
+
+<h2 id="s1">1. 一句话结论</h2>
+
+<div class="note ok">
+<p><b>当前 28 号 RL 训练链是"FP32 主权重 + BF16 计算副本"（FSDP2 混合精度默认形态）：</b>
+专家参数与稠密参数一样以 <b>FP32</b> 驻留 HBM（分片态）；前向/反向时 FSDP2 把分片临时 unshard 成 <b>BF16</b> 副本参与计算，算完丢弃；梯度以 <b>FP32</b> 规约（reduce-scatter / replicate all-reduce）并落地分片；优化器状态随主权重为 FP32（因 <code>optimizer_offload=1</code> 卸载到主机内存，不占 HBM）。
+权重同步链（训练 → 推理引擎）线上值显式转 <b>BF16</b>。</p>
+</div>
+
+<p>因此「专家的梯度是 BF16 还是 FP32」的准确回答是：<b>FP32</b>。专家与稠密部分走同一套 FSDP2 包装与混合精度策略（专家经 EP 分组 mesh，稠密经 dp_shard mesh，两者共用同一 <code>MixedPrecisionPolicy</code>），不存在"专家单独 bf16"的分支。</p>
+
+<h2 id="s2">2. 全链 dtype 表</h2>
+
+<table>
+<thead><tr><th style="width:22%">环节</th><th style="width:12%">格式</th><th style="width:30%">位置</th><th>决定机制（出处见 §3）</th></tr></thead>
+<tbody>
+<tr><td>主权重（分片驻留）</td><td><b>FP32</b></td><td>HBM（每卡专家分片 + 稠密分片）</td><td>meta 构建期默认 dtype = <code>training.dtype</code> 默认 <code>float32</code>；verl 引擎未覆盖</td></tr>
+<tr><td>前向计算副本</td><td>BF16</td><td>HBM（unshard 瞬时, 用后释放）</td><td>FSDP2 <code>MixedPrecisionPolicy(param_dtype=bfloat16)</code>（torchtitan 默认）</td></tr>
+<tr><td>反向计算副本</td><td>BF16</td><td>HBM（unshard 瞬时）</td><td>同上（backward 再次 unshard 转 BF16）</td></tr>
+<tr><td>梯度（分片落地）</td><td><b>FP32</b></td><td>HBM</td><td><code>mixed_precision_reduce</code> 默认 <code>float32</code> —— reduce-scatter 输出与参数梯度 dtype 一致</td></tr>
+<tr><td>梯度通信（reduce-scatter / replicate all-reduce）</td><td>FP32</td><td>卡间链路</td><td>reduce_dtype 决定通信载荷格式</td></tr>
+<tr><td>优化器状态（momentum / variance）</td><td>FP32</td><td><b>主机内存</b>（optimizer_offload=1）</td><td>状态 dtype 随主权重 FP32；AdamW 两组 × FP32</td></tr>
+<tr><td>权重导出（dump → npy/safetensors）</td><td><b>BF16</b></td><td>共享盘</td><td>verl titan 引擎导出面显式 <code>p.to(torch.bfloat16)</code></td></tr>
+<tr><td>推理引擎装载 / 热更</td><td>BF16</td><td>serve HBM</td><td>0.30 vLLM 按 BF16 视图装载（serve-view-16e）</td></tr>
+<tr><td>logits / RoPE 计算</td><td>FP32</td><td>HBM 瞬时</td><td>torchtitan 全 BF16 训练模式下亦保持 FP32（框架约定）</td></tr>
+<tr><td>Engram 表</td><td>FP8 表 + FP32 host 副本</td><td>按 ENGRAM_MODE</td><td>本轮 <code>forward_only</code>（表冻结, 不产增量）；P3 纪律：量化只在入口/出口</td></tr>
+</tbody>
+</table>
+
+<div class="note">
+<p><b>口径说明：</b>上表为本轮发射参数下的实测装配（HSDP R2×S8×CP2×EP16 + 16e 视图 + <code>optimizer_offload=1</code> + spmd_backend=spmd_types）。"默认"均指 verl 引擎组装 torchtitan <code>Trainer.Config</code> 时未传对应字段而落入的框架默认值——即当前行为是<b>框架默认的混合精度形态</b>，不是有意选择的降精度档位。</p>
+</div>
+
+<h2 id="s3">3. 证据链：五个环节逐一实证</h2>
+
+<h3>3.1 主权重 FP32 —— 模型构建期默认 dtype</h3>
+<p>verl 的 torchtitan 引擎组装 <code>Trainer.Config</code> 时只传 model/optimizer/parallelism/checkpoint 等面，<b>没有覆盖 <code>training.dtype</code></b>（verl/verl/workers/engine/torchtitan/transformer_impl.py:191-206，<code>TrainingConfig(**training_kwargs)</code> 的 kwargs 只有 <code>seq_len</code>）。torchtitan 侧：</p>
+<pre><span class="c"># torchtitan/torchtitan/config/configs.py:106</span>
+dtype: Literal["bfloat16", "float32"] = <b>"float32"</b>
+<span class="c">"""torch dtype for training. In contrast to mixed precision training, setting
+training_dtype=bfloat16 will put all parameters, gradients, and optimizer states
+in bfloat16, without an extra copy of fp32 weights."""</span></pre>
+<p>模型构建期（training_engine.py:344-348）以该默认 dtype 建 meta 模型并 <code>to_empty</code> 物化：</p>
+<pre><span class="k">with</span> torch.device(<span class="k">"meta"</span>), utils.set_default_dtype(TORCH_DTYPE_MAP[<b>self.config.training.dtype</b>]):
+    model = self.model_config.build()
+<span class="c"># ...</span>
+model_part.to_empty(device=init_device)</pre>
+<p><code>TORCH_DTYPE_MAP["float32"] = torch.float32</code> → <b>meta 参数按 FP32 物化</b>（含 routed experts，专家张量在构建期即为 FP32，EP 分片在 FSDP 包装时才发生）。之后 HF 权重装载（<code>initial_load_in_hf=True</code>）按目标参数张量的 dtype 写入，不做降精度转换——BF16 视图权重被升精度读入 FP32 主权重。</p>
+
+<h3>3.2 计算副本 BF16 —— FSDP2 混合精度策略</h3>
+<p>decoder 并行化时（torchtitan/models/common/decoder.py:132-159）：</p>
+<pre>apply_fsdp_to_decoder(
+    self, dp_mesh,
+    param_dtype=TORCH_DTYPE_MAP[<b>training.mixed_precision_param</b>],
+    reduce_dtype=TORCH_DTYPE_MAP[<b>training.mixed_precision_reduce</b>],
+    ...)</pre>
+<p>两个默认值（configs.py:113-127）：</p>
+<pre>mixed_precision_param:  Literal["bfloat16", "float32"] = <b>"bfloat16"</b>
+mixed_precision_reduce: Literal["bfloat16", "float32"] = <b>"float32"</b></pre>
+<p><code>apply_fsdp_to_decoder</code> 把它们装进 FSDP2 <code>MixedPrecisionPolicy</code>（distributed/fsdp.py:295-300）：</p>
+<pre>mp_policy = MixedPrecisionPolicy(
+    param_dtype=param_dtype,          <span class="c"># bf16 — forward/backward unshard 副本</span>
+    reduce_dtype=reduce_dtype,        <span class="c"># fp32 — 梯度规约</span>
+    cast_forward_inputs=False, ...)</pre>
+<p>FSDP2 语义：分片主权重保持物化 dtype（FP32），前向/反向 unshard 时转 <code>param_dtype</code>（BF16）参与计算，通信后副本丢弃。<b>专家的 sparse mesh 包装走同一 policy</b>（<code>edp_mesh</code> 同参），无单独降精度。</p>
+
+<h3>3.3 梯度 FP32 —— reduce_dtype 决定落地格式</h3>
+<p>FSDP2 的梯度链：BF16 计算副本算出梯度 → reduce-scatter 以 <code>reduce_dtype</code>（FP32）通信并分片落地 → 落地梯度与主权重同 dtype，直接进优化器。两个推论：</p>
+<ul>
+<li><b>专家梯度 = FP32</b>（提问的直接答案）；</li>
+<li>HSDP 的 replicate 组间梯度 all-reduce 同样是 FP32 载荷（带宽 ×2 于 BF16，换取数值安全——28 号当前通信面未在此处省）。</li>
+</ul>
+
+<h3>3.4 优化器状态 FP32 + host 卸载</h3>
+<p>发射参数 <code>optimizer_offload=1</code>（r10 轮实证 HBM 反升后钉死的一档）。AdamW 状态（exp_avg / exp_avg_sq）随主权重为 FP32，训练时驻留<b>主机内存</b>，step 前后搬运——不占 HBM。这也是 16e 视图 HBM 峰值 27.5 GiB 里没有优化器项的原因。</p>
+
+<h3>3.5 同步线值 BF16 —— 导出面显式转换</h3>
+<pre><span class="c"># verl/verl/workers/engine/torchtitan/transformer_impl.py:649-651</span>
+<span class="c"># The wire speaks bf16, but mixed precision keeps fp32 masters: cast before the diff sees them.</span>
+<span class="k">if</span> p.is_floating_point():
+    p = p.to(torch.bfloat16, non_blocking=True)</pre>
+<p>训练侧 FP32 主权重在导出时逐张量转 BF16 落盘（<code>V2_EXPORT_DTYPE=bfloat16</code> 同口径），推理引擎 0.30 按 BF16 视图装载/热更。<b>"训推一致"门（pearson ≥ 0.995）建立在这一转换约定上</b>——训练评估的是 FP32 主权重加 BF16 计算副本的行为，推理复现的是 BF16 线值的推理行为，两者的差就是当前 pearson 门容忍的底噪（实测 0.9992+）。</p>
+
+<h2 id="s4">4. FSDP2 混合精度语义：为什么"bf16 计算"不等于"bf16 梯度"</h2>
+
+<div class="flow">
+主权重(分片, FP32) ──unshard──▶ BF16 计算副本 ──forward/backward──▶ BF16 梯度(副本上)
+                                                                    │
+                    FP32 梯度分片 ◀──reduce-scatter(reduce_dtype=FP32)──┘
+                          │
+                    FP32 优化器状态(主机) ◀── optimizer step
+</div>
+
+<p>容易混淆的点在于：<b>反向传播在 BF16 副本上算出的是 BF16 梯度，但它不会以 BF16 落地</b>——FSDP2 在 reduce-scatter 时按 <code>reduce_dtype</code> 升回 FP32，每个 rank 拿到的是 FP32 梯度分片。因此"计算精度"与"梯度的存储精度"是两个独立开关：</p>
+<table>
+<thead><tr><th style="width:30%">组合</th><th>含义</th><th style="width:14%">当前状态</th></tr></thead>
+<tbody>
+<tr><td>param=BF16, reduce=FP32（当前）</td><td>计算省 HBM/带宽，梯度数值安全（约 ±1.2e-7 相对精度的规约误差面）</td><td><span class="badge ok">在用</span></td></tr>
+<tr><td>param=BF16, reduce=BF16</td><td>规约通信带宽减半；梯度分片仍会 cast 回 FP32 进优化器（torchtitan 文档口径）</td><td>未启用</td></tr>
+<tr><td>dtype=bfloat16（全 BF16）</td><td>参数/梯度/优化器状态全 BF16，无 FP32 主权重——显存最省，数值面整体改变</td><td>未启用（会破坏与当前 pearson 基线的可比性）</td></tr>
+</tbody>
+</table>
+
+<h2 id="s5">5. 显存含义与 HBM 账本对账</h2>
+
+<p>以 16e 视图（专家 16/64，每卡 2 专家 × 40 层 × w1/w2/w3）+ HSDP R2×S8×CP2 的实测峰值 <b>27.54 GiB/卡</b> 对账：</p>
+
+<table>
+<thead><tr><th style="width:34%">项</th><th style="width:22%">格式</th><th style="width:18%">量级</th><th>说明</th></tr></thead>
+<tbody>
+<tr><td>稠密参数分片（FP32）</td><td>FP32</td><td>≈2.0 GiB</td><td>dense ≈16GB FP32 ÷ dp_shard 8</td></tr>
+<tr><td>专家参数分片（FP32）</td><td>FP32</td><td>≈5.5 GiB</td><td>16e 专家 bf16 155GB → FP32 310GB ÷ EP16 ÷ 卡；EP-direct 每 rank 本地专家</td></tr>
+<tr><td>视觉塔 + aligner（FP32）</td><td>FP32</td><td>≈1.6 GiB</td><td>0.77 GiB bf16 → FP32 ×2；整份复制（0043 replicate 声明）</td></tr>
+<tr><td>梯度（FP32, 分片）</td><td>FP32</td><td>≈9.1 GiB</td><td>与参数分片同量级（同 dtype 同分片粒度）</td></tr>
+<tr><td>unshard 计算副本（BF16）</td><td>BF16</td><td>瞬时</td><td>逐层 unshard/reshard, 峰值与 FSDP 分组粒度相关</td></tr>
+<tr><td>激活（full AC）</td><td>BF16</td><td>余量</td><td>seq 2752 / CP2 / full 重计算</td></tr>
+<tr><td>优化器状态</td><td>FP32</td><td>0（host）</td><td>optimizer_offload=1</td></tr>
+</tbody>
+</table>
+
+<div class="note warn">
+<p><b>含义：参数面（参数+梯度）当前以 FP32 计入 HBM，占比约六成。</b>若换"全 BF16 训练"档，参数+梯度直接减半（约 −9 GiB/卡）；若换 BF16 优化器矩，主机侧再省一半——但两者都会改变数值语义，需重新过一致性门，不在本轮范围内。</p>
+</div>
+
+<h2 id="s6">6. 可选的降精度档位（未启用，留作裁决项）</h2>
+
+<table>
+<thead><tr><th style="width:8%">#</th><th style="width:26%">档位</th><th>改动面</th><th style="width:30%">影响</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>规约降 BF16（<code>mixed_precision_reduce="bfloat16"</code>）</td><td>verl 引擎组装时传一字段（无框架改动）</td><td>HSDP replicate all-reduce 带宽减半；梯度分片仍回 FP32 进优化器；数值面微变，需重过一致性门</td></tr>
+<tr><td>2</td><td>BF16 优化器矩（<code>moment_dtype="bfloat16"</code>）</td><td>optimizer 配置一字段</td><td>主机内存减半（对 host RAM 紧张的 EP 形态有意义）；DeepSeek-V3 同款先例</td></tr>
+<tr><td>3</td><td>全 BF16 训练（<code>training.dtype="bfloat16"</code>）</td><td>一字段</td><td>HBM 参数+梯度减半（约 −9 GiB/卡）；数值语义整体改变，pearson 基线不可比，需重立门</td></tr>
+</tbody>
+</table>
+
+<div class="note bad">
+<p><b>纪律：以上三档均不在本轮启用。</b>当前门禁判据（pearson ≥ 0.995）建立在 FP32 主权重口径上；任何降精度档位都是"新数值语义 = 新基线"，须按 P4（数值门禁不降标）单独裁决并重跑基线。</p>
+</div>
+
+<p class="foot">证据坐标：torchtitan-npu @1e1e60be（镜像 /opt/src/torchtitan-npu）· torchtitan/config/configs.py:106-127（dtype 默认）· torchtitan/training_engine.py:344-348（set_default_dtype 构建）· torchtitan/models/common/decoder.py:132-159（FSDP 包装 dtype 实参）· torchtitan/distributed/fsdp.py:295-300（MixedPrecisionPolicy 装配）· verl @3c6d9b43 verl/workers/engine/torchtitan/transformer_impl.py:191-206（TrainingConfig 组装未覆盖 dtype）· transformer_impl.py:649-651（导出 BF16 转换）· 28 号发射配置 scripts/v2-grpo-6step-math/config.env（optimizer_offload / export_dtype）· 运行回显 results/evidence/v2/20261209_211438（mixed_precision=False 为 verl 自有开关, 与 torchtitan 混合精度两字段独立）</p>
+</main>
+</body>
+</html>
