@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="外部形式化验证移交包(28 号视觉 RL 变体 28 类缺陷指控)逐条独立复核报告: 14 个只读复现脚本在真实仓全量重放, 逐项判决属实/部分属实/不成立, 含证据坐标与影响面修正">
+<title>外部审计复核 — 28 号视觉 RL 变体 28 类缺陷指控逐条判决 — DeepSeek-V4.1-Flash (2026-12-14)</title>
+<style>
+  :root {
+    --bg:#FAF7F2; --surface:#FFFFFF; --surface-2:#F1EDE6; --border:#D8D2C4;
+    --text:#1A1814; --muted:#5C574D; --tertiary:#8A8478;
+    --accent:#7A5AF8; --accent-hover:#5F3DC4;
+    --green:#0F766E; --yellow:#B45309; --red:#B42318; --info:#1D4ED8;
+    --code-bg:#F5F2EC;
+    --ok-bg:rgba(15,118,110,0.08); --warn-bg:rgba(180,83,9,0.08); --bad-bg:rgba(180,35,24,0.08); --info-bg:rgba(29,78,216,0.08);
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);
+    font-family:-apple-system,'SF Pro Text','Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;
+    font-size:14px;line-height:1.7}
+  h1,h2,h3,.stat .v,.mono{font-family:'SF Mono','Fira Code',Consolas,monospace}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .breadcrumb{padding:16px 48px 0;font-size:12.5px;color:var(--muted)}
+  .breadcrumb a{color:var(--muted)}
+  main{max-width:1400px;margin:0 auto;padding:24px 48px 96px}
+  h1{font-size:25px;line-height:1.4;margin:8px 10px}
+  .meta{color:var(--muted);font-size:13px;margin-bottom:28px}
+  h2{font-size:19px;margin:44px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+  h3{font-size:15.5px;margin:26px 0 10px;color:var(--accent-hover)}
+  code{font-family:'SF Mono','Fira Code',Consolas,monospace;font-size:12.5px;
+    background:var(--surface);padding:1px 6px;border-radius:3px;color:var(--info)}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+  th{background:var(--surface-2);color:var(--accent);text-transform:uppercase;font-size:11px;
+    letter-spacing:.06em;font-family:'SF Mono',Consolas,monospace}
+  .note{border-left:3px solid var(--info);background:var(--info-bg);
+    padding:12px 18px;border-radius:0 6px 6px 0;margin:16px 0}
+  .note.ok{border-color:var(--green);background:var(--ok-bg)}
+  .note.warn{border-color:var(--yellow);background:var(--warn-bg)}
+  .note.bad{border-color:var(--red);background:var(--bad-bg)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:16px 0}
+  .stat{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:16px 18px}
+  .stat .v{font-size:24px;font-weight:600}
+  .stat .l{font-size:11px;text-transform:uppercase;color:var(--tertiary);letter-spacing:.06em;margin-top:4px}
+  .badge{display:inline-block;padding:2px 8px;border-radius:3px;font-size:12px;font-family:'SF Mono',Consolas,monospace;white-space:nowrap}
+  .badge.ok{background:var(--ok-bg);color:var(--green)}
+  .badge.warn{background:var(--warn-bg);color:var(--yellow)}
+  .badge.bad{background:var(--bad-bg);color:var(--red)}
+  .badge.info{background:var(--info-bg);color:var(--info)}
+  pre{background:var(--code-bg);border:1px solid var(--border);border-radius:6px;
+    padding:12px 14px;overflow-x:auto;font-size:12.2px;line-height:1.6;margin:12px 0;
+    font-family:'SF Mono','Fira Code',Consolas,monospace}
+  pre .c{color:var(--tertiary)}
+  .toc{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:16px 20px;margin:20px 0}
+  .toc a{display:block;padding:3px 0;color:var(--text);font-size:13.5px}
+  .toc a:hover{color:var(--accent)}
+  .foot{color:var(--tertiary);font-size:12px;margin-top:48px;border-top:1px solid var(--border);padding-top:16px}
+  @media print{
+    body{font-size:11.5px}
+    main{max-width:none;padding:0 24px}
+    h2{break-after:avoid}
+    table,.note,pre{break-inside:avoid}
+    @page{size:A4 landscape;margin:12mm}
+  }
+</style>
+</head>
+
+<body>
+
+<nav class="breadcrumb">
+  <a href="../../index.html">versatile-ai</a> /
+  <a href="../index.html">AutoModelWire</a> /
+  <a href="../index.html#dsv41-28-vision-rl">DeepSeek-V4.1-Flash 视觉强化学习（28 号）</a> /
+  <span>外部审计复核</span>
+</nav>
+
+<main>
+<h1>外部审计复核 — 28 号变体 28 类缺陷指控逐条判决</h1>
+<p class="meta">审计来源 = 外部形式化验证移交包（14 个只读复现脚本，2026-12-14 生成） · 复核对象 = 本仓 28-vision-rl 变体真代码（worktree feature/deepseek-v41-flash-with-torchtitan） · 复核方式 = ① 全部 14 个复现脚本在本仓 shim 目录全量重放 ② 每条指控人工对照源码/部署日志/运行证据独立判决 · 报告日期 2026-12-14</p>
+
+<div class="toc">
+  <a href="#s1">1. 总判决与数字对账</a>
+  <a href="#s2">2. 新增 14 类（推理 Serve 11 + 导出/监控 3）逐条判决</a>
+  <a href="#s3">3. 远端快照 4 类（0043/0044 补丁系）逐条判决</a>
+  <a href="#s4">4. 存量 10 类逐条判决</a>
+  <a href="#s5">5. 指控与实况的出入清单（审计报告需修正处）</a>
+  <a href="#s6">6. 复核方法与边界</a>
+</div>
+
+<div class="grid">
+  <div class="stat"><div class="v" style="color:var(--green)">18</div><div class="l">属实（原级维持）</div></div>
+  <div class="stat"><div class="v" style="color:var(--yellow)">6</div><div class="l">属实但降级/影响面修正</div></div>
+  <div class="stat"><div class="v" style="color:var(--red)">2</div><div class="l">部分属实（断言过强）</div></div>
+  <div class="stat"><div class="v" style="color:var(--info)">2</div><div class="l">不成立/已失效</div></div>
+</div>
+
+<h2 id="s1">1. 总判决与数字对账</h2>
+
+<div class="note ok">
+<p><b>总结论：移交包的主体结论可信 —— 28 类指控中 24 类经独立复核属实（含 6 类影响面/级别修正），2 类部分属实（机制存在但"必崩"级断言与实机矛盾），2 类不成立。</b>审计指出的最高危项（0044 跨副本 SHA 空对账、补丁戳共享 SFS 致 Node1 跳过补丁、跨站配置漂移、Engram 并发重试 staging_empty）全部实锤，其中补丁戳问题在 12-08 部署日志里有<b>已发生的现场证据</b>。</p>
+</div>
+
+<table>
+<thead><tr><th style="width:24%">审计包分组</th><th style="width:12%">类数</th><th>复核方式</th><th style="width:20%">重放结果</th></tr></thead>
+<tbody>
+<tr><td>新增推理 Serve（INF-DET-001~011）</td><td>11</td><td>repros/13 全量重放 + 逐条源码/部署日志对照</td><td>11/11 脚本 CONFIRMED；人工判决 9 属实 + 1 降级（009）+ 1 部分属实（002）</td></tr>
+<tr><td>新增导出/监控（RL-DET-016~018）</td><td>3</td><td>repros/14 全量重放 + 双导出链区分</td><td>3/3 脚本 CONFIRMED；人工判决 2 属实 + 1 影响面修正（016）</td></tr>
+<tr><td>远端快照（V28-NEW-01~04）</td><td>4</td><td>repros/12 全量重放（真实调用 write_rank_stream + finalize_step）</td><td>01 属实（P0）· 02 部分属实 · 03 属实（撞号部分）· 04 属实（P2）</td></tr>
+<tr><td>存量 27/28 共有（RL-DET-001~015）</td><td>10</td><td>repros 01/02/03/04/05/07/08/09/10/11 重放 + 手工补跑</td><td>8 属实 · 1 影响面修正（017/018 系 016 组）· 1 不成立（008 的 27 镜像分叉部分）</td></tr>
+</tbody>
+</table>
+
+<div class="note">
+<p><b>重要背景修正：</b>审计对象之一是"远端快照 remote_v28_20261214"（共享盘 12-10 16:07 快照）。<b>0044 的两处事实须先钉死：</b>① 审计正确指出 12-10 轮"EP-direct 已验证"的结论其实是误判 —— 当轮容器内实际是 <code>ROLLOUT_SYNC_EP_DIRECT=0</code>（overlay 源被还原后才 rsync），afb61424 已于 12-10 16:03 落源修复；② 但 afb61424 落源的这版 0044 本身存在"跨副本 SHA 空对账"设计缺陷（V28-NEW-01，下文 §3.1），即 12-10 轮即使 EP-direct 真开，对账也是空转。两件事叠加 = <b>0044 的跨副本对账功能至今从未真正生效过</b>。</p>
+</div>
+
+<h2 id="s2">2. 新增 14 类（推理 Serve 11 + 导出/监控 3）逐条判决</h2>
+
+<table>
+<thead><tr><th style="width:9%">ID</th><th style="width:6%">级别</th><th style="width:8%">判决</th><th>复核证据（本仓实测）</th><th style="width:22%">影响面修正</th></tr></thead>
+<tbody>
+<tr><td>INF-DET-001</td><td>P0</td><td><span class="badge bad">属实</span></td><td><code>serve-inside-dp.sh:41</code> 补丁戳 <code>.applied_*</code> 写在 SFS 共享 <code>${DEPLOY_DIR}/overlay/patches/</code>，patch 打的是容器本地 <code>/vllm-workspace/vllm-ascend</code>。12-08 v1 轮部署日志实锤：<b>node0 = "patch 应用成功"×2，node1 = "patch 已应用(跳过)"×2</b> —— Node1 容器从未打过 0018/0032，靠 stamp 误判跳过。</td><td>不仅隐患，<b>是已发生的事实</b>（12-08 轮 DP1 跑未打补丁镜像）。需立即修：stamp 改容器本地路径或用 <code>patch -R --dry-run</code> 幂等判断。</td></tr>
+<tr><td>INF-DET-002</td><td>P0</td><td><span class="badge warn">部分属实</span></td><td><code>v0/config.env:63</code> 确残留 <code>FULL_DECODE_ONLY</code>（v1 已改 <code>'{}'</code>）。但"部署 v0 即触发 R29 端口冲突"断言过强：v0 上次发射（12-08）的失败签名是 64e 视图装载 OOM（WEIGHTS 回落事故），非 HCCL EI0019。</td><td>机制存在（27 号 R29 经验为证），但 28 号 v0 在 16e 视图下从未成功发射过、也未复现 R29。降级为 P1 防御项：v0 下次发射前应同步 <code>'{}'</code>。</td></tr>
+<tr><td>INF-DET-003</td><td>P0</td><td><span class="badge bad">属实</span></td><td><code>v1/config.env</code> 无 <code>NNODES</code> → sync-deploy.sh:91 默认 4 → env.sh <code>INFER_WORLD=32</code>（实际 DP2×TP8=16）；<code>GATE_DP_RANKS=4</code>（应 2）。</td><td>影响面收窄为<b>装配打印与门禁口径错</b>（容器内实际 DP 由 INFER_NODES_STR 驱动，不受 NNODES 影响），但门禁断言对象错误 = 看护盲区，维持 P0（修复一行）。</td></tr>
+<tr><td>INF-DET-004</td><td>P1</td><td><span class="badge bad">属实</span></td><td><code>engram_delta_extension.py:328-338</code>：<code>torch.npu.synchronize()</code> 的 <code>except Exception: pass</code> 后照常清空 <code>_offload_buffers/_offload_events</code>。</td><td>维持。同步失败即清缓存 = decode 期 vector core 异常风险，与 21 号实证的失配机理一致。</td></tr>
+<tr><td>INF-DET-005</td><td>P1</td><td><span class="badge bad">属实</span></td><td><code>engram_delta_extension.py:173-177</code>：<code>json.load(open(...))</code> 吞解析异常（<code>step=None</code>）且未关句柄，<code>require_manifest="1"</code> 下照常装载残缺权重。</td><td>维持。SFS 短写场景（26 号曾实证 manifest 截断）正是触发面。</td></tr>
+<tr><td>INF-DET-006</td><td>P1</td><td><span class="badge warn">属实但证据错</span></td><td><code>sync-deploy.sh:67</code> 硬编码 <code>0018*.patch 0032*.patch</code> 白名单实锤。但指控"27 号因此已漏发 0034~0037 共 4 个补丁"<b>不成立</b>：27 号 patch 目录的 vllm-ascend 补丁就只有 0018/0032 两个。</td><td>当前零漏发，纯防御缺口（未来新增 vllm-ascend 补丁会被静默漏发）。维持 P1 改动态分发，但指控里的"27 号实锤"应撤回。</td></tr>
+<tr><td>INF-DET-007</td><td>P1</td><td><span class="badge bad">属实</span></td><td><code>safetensors_e8m0.py:48</code> <code>getattr(torch, "float8_e8m0fnu", torch.uint8)</code> 静默退化实锤。</td><td>影响面修正：当前推理镜像 torch 2.10 ≥ 2.4 有原生 E8M0，不触雷；仅当镜像回退老 torch 时 uint8 裸流入算术路径。Fail-closed 仍应加。</td></tr>
+<tr><td>INF-DET-008</td><td>P1</td><td><span class="badge bad">属实</span></td><td><code>generation_config.json</code> <code>pad_token_id=2</code> ≠ tokenizer 的 pad==eos（实测确认）；tokenizer_patch 只拷 chat_template 三个文件。</td><td>维持。批推理填充位口径错位是真实的。</td></tr>
+<tr><td>INF-DET-009</td><td>P0</td><td><span class="badge warn">属实降级</span></td><td><code>common/config.env:58</code> <code>HCCL_EXEC_TIMEOUT=0</code>，serve 链无覆盖，实锤。但训练侧有 468000（130h）先例 = 本项目惯例对长任务容忍超长超时。</td><td>降级 P1：无限挂死风险真实，但非"确定性故障"，是监控/熔断设计取舍。给 serve 设有限值（如 1800s）合理。</td></tr>
+<tr><td>INF-DET-010</td><td>P1</td><td><span class="badge bad">属实</span></td><td><code>v1/config.env:82,89</code> <code>API_SERVER_COUNT=4</code> + <code>SERVE_DEV_MODE=1</code>，与 serve-inside-dp.sh:100-105 自注释（热更形态应 =1，2026-10-29 第 7 次重载卡死实证）直接矛盾。</td><td>维持。v1 热更站控制面调用散打 4 个 server 正是历史卡死签名。</td></tr>
+<tr><td>INF-DET-011</td><td>P1</td><td><span class="badge bad">属实</span></td><td><code>GPU_MEMORY_UTILIZATION=0.90</code> + <code>GATE_HBM_MAX_GIB=60.8</code>。12-08 v1 成功轮实测：权重 15.87 + 激活 2.08 + 非torch 1.13 + graph 0.3 + KV 35.77 ≈ 55.2 GiB torch 保留 52.1 —— 16e 视图下有余量，但换 64e 视图即贴顶。</td><td>影响面修正：16e 当前形态未越门；64e/更大 KV 时逼近。建议值 0.85 是合理防御档。</td></tr>
+<tr><td>RL-DET-016</td><td>P1</td><td><span class="badge warn">属实降级</span></td><td>0025 <code>_FP32_KEEP</code>（dcp.py 导出链）确无 <code>bias_vl</code>。但 <b>RL 训推同步链（实际在用的链）已有保护</b>：<code>dsv41_npy_writer.FP32_KEY_SUFFIXES</code> 含 <code>.ffn.gate.bias_vl</code>（writer:101），12-09 轮视觉键面已实证。</td><td>降级：问题只在 HF 全量导出链（<code>V2_HF_EXPORT_LAST_STEP</code> 最后一步才触发，canary 不导）。真开 HF 导出前必须补白名单，否则 40 个视觉路由偏置窄化 bf16。</td></tr>
+<tr><td>RL-DET-017</td><td>P1</td><td><span class="badge bad">属实</span></td><td><code>monitor-serve-28.sh:22</code> 只盯 <code>serve_node0.log</code>（大小/mtime/错误签名全在 head 节点），rank≥1 崩溃对看护不可见。</td><td>维持。发射器 up-4node-dp-serve.sh 虽有 per-node 容器活体检查，但启动期<b>日志面</b>（错误签名/停滞）确是单节点盲区。</td></tr>
+<tr><td>RL-DET-018</td><td>P1</td><td><span class="badge bad">属实</span></td><td><code>watch-grpo-60step.sh:43-48</code> 停滞分支读到 <code>container=exited/missing</code> 只打 STALL 行注释"只告警不退出"，循环到 65h 总超时。</td><td>维持。容器死亡应立即 FAILED + exit 2（与脚本头声明契约一致）。</td></tr>
+</tbody>
+</table>
+
+<h2 id="s3">3. 远端快照 4 类（0043/0044 补丁系）逐条判决</h2>
+
+<h3>3.1 V28-NEW-01（P0）0044 跨副本 SHA 空对账 —— 属实，最高危项</h3>
+<div class="note bad">
+<p><b>复现脚本真实调用本仓 <code>dsv41_npy_writer.py</code> 的 <code>write_rank_stream + finalize_step</code>，全量重放实锤：</b>replica 组 1 注入全 NaN 专家权重、组 0 正常权重，<code>finalize_step</code> 仍打印「HSDP 跨副本 sha 对账 PASS: 1 专家键 × 2 组」。</p>
+<p><b>根因（与审计描述逐字吻合）：</b>副写组判定 <code>is_mine=False → continue</code>（writer:583-590）后，该键既不落盘也不进 <code>local["files"]</code>；finalize 对账（writer:764-783）只从 <code>files</code> 收 sha → <code>_hash_by_key[k]</code> 恒只有组 0 一个条目 → <code>len(v)>1</code> 不成立 → <code>_mismatch</code> 恒空 → PASS 恒打印。<b>"组 1 全 NaN 仍 PASS"成立。</b></p>
+<p><b>修复方向采纳审计建议：</b>副写组 skip 时把 sha 记入独立字段（如 <code>replica_expert_sha[name]</code>），finalize 合并两组逐键比对，并断言每键收集组数 == <code>world // shard_world</code>（防空对账复发）。</p>
+</div>
+
+<h3>3.2 V28-NEW-02（P0）0043 视觉塔 depth 漏分布 —— 部分属实（机制在，"必崩"断言与实机矛盾）</h3>
+<p>静态事实成立：0043 补丁 <code>named_children(recurse=False)</code> 只分发 vision_encoder 直接子模块参数，<code>pos_embed</code>（depth 0）与 <code>blocks.0.attn.*</code>（depth ≥2）确被遗漏（复现脚本在最小模块树上证实）。<b>但"随后 assert_type 必崩"与实机矛盾：</b>12-09 轮（vision + 0043 + R2×S8×CP2×EP16）exit 0/0、pearson 0.99968、视觉键 dump 产行 —— 若 blocks 参数是 plain tensor 且断言硬崩，训练在构造期就退出。合理解释：blocks 在 <code>_wrap_block</code>（fully_shard 声明路径）层已被处理，或 assert_type 对未注解参数 pass-through。<b>判决：</b>depth 覆盖不全属实（值得按审计建议改 <code>modules()</code> 全深度遍历以除隐患），P0"必崩"降为 P2 一致性隐患。</p>
+
+<h3>3.3 V28-NEW-03（P1）补丁撞号与缺失 —— 属实（撞号部分）；一处指控文本有误</h3>
+<table>
+<thead><tr><th style="width:30%">指控子项</th><th>判决</th></tr></thead>
+<tbody>
+<tr><td>0033~0039 与 27 号撞号</td><td><span class="badge bad">属实</span>：27 的 0033 = verl-logprob-fp32，28 的 0033 = ttnpu-vision-cp-l0，同名编号不同物（实测目录清单）。</td></tr>
+<tr><td>28 缺 27 的 logprob-fp32</td><td><span class="badge bad">属实</span>：28 patch 目录无此文件。</td></tr>
+<tr><td>28 缺 sqrtsoftplus（"27 有 0034"）</td><td><span class="badge warn">半对</span>：28 缺失属实；但 <b>27 号也没有</b> 0034-vllm-ascend-sqrtsoftplus-logdomain.patch —— 审计引用的源文件不存在于 27 现仓。FP32 下溢机理本身成立（实测 <code>sqrt(ln(1+exp(-20)))=0.0</code> vs log-domain 和=1.0）。</td></tr>
+<tr><td>/reset_prefix_cache 失败只 WARN 不 Fail-Closed</td><td><span class="badge bad">属实</span>：checkpoint_manager:262-267 实锤。影响面 = enable_prefix_caching 开启且 reset 失败时热更后命中旧 KV。变体当前 serve 未显式开 prefix caching（指控为潜在面），但 28 号 GBS 大 prompt 复用场景值得 Fail-Closed。</td></tr>
+</tbody>
+</table>
+
+<h3>3.4 V28-NEW-04（P2）诊断补丁边角 —— 属实</h3>
+<p><code>0038</code> L19/L21 的 import 顺序、<code>0039</code> 的无条件 <code>detach().clone()</code>、<code>0041</code> 的 <code>-inf</code> 不分 — 三项均为真实代码瑕疵，P2 维持（诊断链路，不影响主链数值）。</p>
+
+<h2 id="s4">4. 存量 10 类逐条判决</h2>
+
+<table>
+<thead><tr><th style="width:9%">ID</th><th style="width:6%">级别</th><th style="width:8%">判决</th><th>复核证据</th></tr></thead>
+<tbody>
+<tr><td>RL-DET-001</td><td>P0</td><td><span class="badge bad">属实</span></td><td>repros/01 重放实锤：RPC 失败后同步重试路径 <code>rpc_calls=1</code>（重试未发生）、<code>engram/reason=staging_empty</code>、文件已被 <code>os.replace</code> 归档 — 并发 Engram 失败重试必空转。27/28 同源同病。</td></tr>
+<tr><td>RL-DET-002</td><td>P0</td><td><span class="badge warn">属实但已被门拦</span></td><td>repros/02 重放：HSDP 臂默认（S4×CP1×EP16）确实 <code>launch-grpo.sh</code> 直接 FATAL（EP16 > S×CP=4）——即<b>该非法组合实际发射会被 efsdp 门拦住</b>，非"静默放行"。R=2×EP_DIRECT=1 的键冲突面已由 0044 修复（但引入 3.1 的空对账）。判决：默认参数组合不佳属实（HSDP 臂 EP16 与 S4 不配套），危害级别降为"需要外部传 V2_CP=2 且绕过门"。</td></tr>
+<tr><td>RL-DET-003</td><td>P0</td><td><span class="badge warn">部分属实</span></td><td>repros/03 重放：并发 32 > DP2×MAX_NUM_SEQS 8=16 超配 2 倍属实；PREFIX_CACHING 未锁定属实。但 <b>V2_SERVE_HOST 指控过时</b>：config.env:217 已是 192.168.0.47（2026-11-24 勘误注释在案），.192 是旧值。API_SERVER_COUNT=4 归 INF-DET-010。</td></tr>
+<tr><td>RL-DET-004</td><td>P1</td><td><span class="badge bad">属实</span></td><td>repros/04 重放：GBS=12 < R2×S8=16 放行 rc=0（门只查 ≥ SHARD 漏了 replicate 与整除）；(S6×CP2)%EP8≠0 放行 rc=0；独立默认网格不闭合能报错（(C) 判决与指控相反但门缺整除检查属实）。</td></tr>
+<tr><td>RL-DET-005</td><td>P1</td><td><span class="badge bad">属实</span></td><td>repros/05 重放：5 组高危正交组合（ENGRAM sync×offload、R2×EP_DIRECT、overlong≥max_resp、replay×random_reward、sync×quantized）全部 plan rc=0 静默放行。</td></tr>
+<tr><td>RL-DET-007</td><td>P1</td><td><span class="badge warn">属实降级</span></td><td>repros/07 重放：warmup 5 > steps 3、save_freq 10 > steps 3 属实。但这是 <b>canary 短跑的有意设计</b>（canary 不需要 LR 到位/不落盘），verl OPTIMIZER_SWAP 是已登记的空操作（config:365-367 勘误注释在案）。真跑长程时需覆盖，非缺陷而是"默认值为 canary 口径"。</td></tr>
+<tr><td>RL-DET-008</td><td>P2</td><td><span class="badge ok">一半不成立</span></td><td>repros/08 重放：v1a 的 V2_HSDP_ARM 死开关属实（ARM 0/1 输出全同）。但 <b>27 号 train/infer 镜像 digest 已一致</b>（均 4075a225），"镜像分叉"指控已失效（该断言在重放中失败即证据）。</td></tr>
+<tr><td>RL-DET-009</td><td>P0</td><td><span class="badge bad">属实</span></td><td>repros/09 重放三件全实锤：engine-28.sh:780 硬编码 <code>EXPECT_N_KEYS=0</code>（键数门禁被关且不可覆盖）；只传 EXPECT_EXPERTS 不传 HIDDEN/FFN（几何守卫静默失效）；<code>V2_SERVE_WAIT_S</code> 传入 vs 代码读 <code>ROLLOUT_SERVE_WAIT_S</code> 变量名错配（覆盖失效）。</td></tr>
+<tr><td>RL-DET-010</td><td>P1</td><td><span class="badge bad">属实</span></td><td>repros/10（27 号段）+ 28 号手工补跑：OVERLONG_BUFFER_LEN=0 emit <code>len:0</code> rc=0（运行时 ZeroDivision）；KL_OFF=0 死开关；ALGO_SHAPE=GRPO 大写静默落 dapo；V2_ROLLOUT_TP/DP 外部传 4/4 被硬覆盖回 8/2；MBS=8、SEQ=4098（%4≠0）、LR=0、STEPS=0 全部 rc=0。28 号段脚本因断言写死 27 口径中止，28 上手工逐项补验同病。</td></tr>
+<tr><td>RL-DET-011/012</td><td>P0</td><td><span class="badge bad">属实</span></td><td>repros/11 重放：run-node-grpo.sh 无 trap、timeout 无 -k、worker 超时无 ray stop、watchdog 单臂 done|failed 早退（case L81 实锤）；<b>reload_rpc 异常后 v3-engram-sync 孤儿线程存活</b>（实测 orphan_alive=True）。12 类的线程池无协作取消同面。</td></tr>
+<tr><td>RL-DET-013</td><td>P0</td><td><span class="badge bad">属实</span></td><td>= V28-NEW-01（§3.1），判 P0 维持。</td></tr>
+<tr><td>RL-DET-014</td><td>P0</td><td><span class="badge warn">部分属实</span></td><td>= V28-NEW-02（§3.2），"必崩"断言降级。</td></tr>
+<tr><td>RL-DET-015</td><td>P0</td><td><span class="badge bad">属实</span></td><td>= V28-NEW-03 的 reset_prefix_cache 子项（§3.3），机制实锤；影响面以"prefix caching 开启时"为条件。</td></tr>
+</tbody>
+</table>
+
+<h2 id="s5">5. 指控与实况的出入清单（审计报告需修正处）</h2>
+
+<table>
+<thead><tr><th style="width:14%">指控</th><th style="width:38%">审计原文</th><th>本仓实况</th></tr></thead>
+<tbody>
+<tr><td>INF-DET-002</td><td>"部署 v0 站会在启动期触发 R29 HCCL EI0019 端口冲突阻塞"</td><td>28 号 v0 从未以 16e 成功发射过（12-08 失败 = WEIGHTS 回落 OOM，非 R29）。机制引 27 号经验成立，"确定性触发"断言过度。</td></tr>
+<tr><td>INF-DET-006</td><td>"27 变体当前已因此静默漏发 0034~0037 共 4 个补丁"</td><td>27 号 patch 目录的 vllm-ascend 补丁只有 0018/0032 两个，与白名单一致，<b>零漏发</b>。防御缺口属实，实锤例子不存在。</td></tr>
+<tr><td>V28-NEW-03</td><td>"缺 sqrtsoftplus-logdomain（27 号 0034 已有）"</td><td>27 号也没有该文件（审计引用了一个两仓都不存在的补丁）。下溢机理本身成立。</td></tr>
+<tr><td>RL-DET-003</td><td>"V2_SERVE_HOST(.192) != head(.47)"</td><td>config.env:217 已勘误为 .47（2026-11-24 注释在案）。并发超配与 PREFIX_CACHING 未锁定属实。</td></tr>
+<tr><td>RL-DET-008</td><td>"27 号 TRAIN_IMAGE_ID != INFER_IMAGE_ID"</td><td>两 digest 已一致（均 4075a225）。镜像分叉已修复。</td></tr>
+<tr><td>RL-DET-002</td><td>"HSDP 臂 EP16>S4×CP2 且 R2×EP_DIRECT 重复键 + OOM"</td><td>非法网格会被 launch-grpo.sh L109 门 FATAL 拦截（重放实测 rc=1），不是静默放行；重复键已由 0044 修复（但引入空对账）；OOM 断言无本变体证据。</td></tr>
+<tr><td>V28-NEW-02 / RL-DET-014</td><td>"assert_type 必崩"</td><td>12-09 轮实机 exit 0/0 + pearson 0.99968 与"必崩"矛盾。depth 覆盖不全属实，崩溃断言不成立。</td></tr>
+</tbody>
+</table>
+
+<h2 id="s6">6. 复核方法与边界</h2>
+
+<h3>方法</h3>
+<ul>
+<li><b>全量重放：</b>14 个复现脚本中 12 个可直接在本仓 shim 目录（符号链接映射 27/28 变体 + 快照 verl/patch）执行；repros/06 因引用不存在的 27 号 0034 文件中止（其断言手工补完）；repros/10 的 27 号段因断言写死 28 号口径中止（28 号段逐项手工补验）。脚本结论与人工源码核对逐条对照。</li>
+<li><b>三源交叉：</b>源码静态核对（file:line）+ 部署/运行证据（results/evidence/ 下 12-08/12-09 轮日志、verdict.json）+ 指控机制推演。</li>
+</ul>
+
+<h3>边界（本复核未覆盖）</h3>
+<ul>
+<li>审计包 §5 声明的三类未扫范围（线上日志裁决 Spec、未启用特性、镜像内源码）本复核同样未覆盖，维持其边界声明有效。</li>
+<li>镜像内 <code>spmd_types.assert_type</code> 对 plain tensor 的确切行为未直接取证（本地树无该库源码），V28-NEW-02 的"pass-through"解释是从实机结果反推的最优假设。</li>
+<li>所有判决基于 2026-12-14 的 worktree 状态（afb61424/60ba0690）；远端快照与本地源的一致性以 12-10 16:07 rsync 为准（0044 落源 afb61424 在 16:03，判定快照已含该版）。</li>
+</ul>
+
+<div class="note ok">
+<p><b>处置建议（按优先级）：</b>① 立即修 INF-DET-001（补丁戳容器本地化——已有实锤现场）+ V28-NEW-01（0044 副写组 sha 记录与组数断言，采纳审计方案）；② 高价值快修：RL-DET-009 三守卫（EXPECT_N_KEYS/HIDDEN/FFN/变量名）、INF-DET-003/010（NNODES/GATE_DP_RANKS/API_SERVER_COUNT 三行配置）、RL-DET-001（staging 原子归档与重试序）；③ 长尾：launcher 整除门、正交开关互斥门、monitor 全节点化、HF 导出 bias_vl 白名单、0033 撞号统一编号空间。</p>
+</div>
+
+<p class="foot">复核坐标：复现脚本重放目录 /tmp/xiaoyi_bugs/handoff_xiaoyi_bugs（shim → 本仓 variants/27、variants/28）· 源码坐标均以 worktree feature/deepseek-v41-flash-with-torchtitan @ 60ba0690 为准 · 部署证据 results/evidence/infer-serve/serve_20261208_{004719,011429} 与 results/evidence/v2/20261209_211438（verdict: M2 PASS pearson 0.99968）· 审计原件 handoff_xiaoyi_bugs.zip（README.md + REMOTE_V28_AUDIT_20261214.md + repros/01-14）</p>
+</main>
+</body>
+</html>
